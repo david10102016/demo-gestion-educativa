@@ -6,9 +6,9 @@ import { defineConfig, loadEnv } from 'vite'
 function tarjetaDemo(env) {
   const esc = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
   const sitio = String(env.VITE_SITE_URL || '').replace(/\/+$/, '')
-  const titulo = env.VITE_OG_TITULO || 'Gestión Educativa — Demo'
-  const texto = env.VITE_OG_DESCRIPCION || 'Prueba gratis el sistema de tu colegio: notas, asistencia, tareas, comunicados y pagos en un solo lugar.'
-  const imagen = sitio ? `${sitio}/og-demo.png` : '/og-demo.png'
+  const titulo = env.VITE_OG_TITULO || 'Gestión Educativa · Familia y colegio, conectados'
+  const texto = env.VITE_OG_DESCRIPCION || 'Asistencia QR, notas con las 4 dimensiones, comunicados y pagos. Pide tu demo gratis de 14 días.'
+  const imagen = sitio ? `${sitio}/og-demo.png?v=2` : '/og-demo.png?v=2'
   return {
     name: 'tarjeta-demo',
     transformIndexHtml: {
