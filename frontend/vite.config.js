@@ -8,7 +8,7 @@ function tarjetaDemo(env) {
   const sitio = String(env.VITE_SITE_URL || '').replace(/\/+$/, '')
   const titulo = env.VITE_OG_TITULO || 'Gestión Educativa · Familia y colegio, conectados'
   const texto = env.VITE_OG_DESCRIPCION || 'Asistencia QR, notas con las 4 dimensiones, comunicados y pagos. Pide tu demo gratis de 14 días.'
-  const imagen = sitio ? `${sitio}/og-demo.png?v=2` : '/og-demo.png?v=2'
+    const imagen = sitio ? `${sitio}/og-demo.jpg` : '/og-demo.jpg'
   return {
     name: 'tarjeta-demo',
     transformIndexHtml: {
