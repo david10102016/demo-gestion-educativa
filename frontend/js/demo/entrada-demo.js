@@ -126,9 +126,9 @@ export async function iniciarEntradaDemo() {
   const slug = slugDeLaDireccion() ?? slugGuardado()
 
   if (!slug) {
-    pantallaMensaje(card, 'Gestión Educativa',
-      'Para probar el sistema necesitas el enlace de tu colegio. Escríbenos y te lo enviamos.',
-      'Hola, quiero una cuenta de prueba de Gestión Educativa para mi colegio.')
+        card.closest('.dm-wrap')?.remove()
+    const { pintarLanding } = await import('./landing-demo.js')
+    pintarLanding()
     return new Promise(() => {})
   }
 
