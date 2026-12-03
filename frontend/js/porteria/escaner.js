@@ -5,6 +5,9 @@
 //   · "Sin QR": búsqueda por nombre → registro manual
 //   · Motivo opcional en atrasos y salidas anticipadas
 //   · Sin internet: valida contra la lista guardada y encola (cola-offline.js)
+//   · Señal lenta (datos móviles): si el servidor no responde en 3 s, la lectura se guarda en el celular, el
+//     estudiante se muestra al instante con la lista guardada y se envía sola después (el servidor no duplica:
+//     cada lectura lleva su clientUuid). Ninguna lectura se pierde por lentitud.
 //   · Encabezado DINÁMICO: escudo, nombre y color del colegio del regente (base de datos; sin internet, lo guardado)
 //   · Reloj, contador del día en este celular, destello de pantalla completa con sonido al escanear
 //   · Botón "atrás" del celular: cierra Fotos / Sin QR / cámara antes de salir (2 toques para salir)
@@ -15,11 +18,17 @@ import { escapeHtml } from '../utils/sanitize.js'
 import * as api from './porteria-api.js'
 import * as cola from './cola-offline.js'
 import { montarFotos } from './fotos.js'
+import { silenciarAvisoLento } from '../utils/connection-status.js'
 
 const LS_MODO = 'porteria_modo'
 const LS_DISP = 'porteria_dispositivo'
 const LS_CAMARA = 'porteria_camara'
 const ENFRIAR_MS = 5000          // ignora el mismo código durante 5 s (lectura repetida de la cámara)
+const ESPERA_MS = 3000           // con señal lenta, a los 3 s la lectura se guarda en el celular
+const SYNC_MS = 20000            // reintento periódico de la cola (con datos móviles el evento "online" no siempre llega)
+const LENTO = Symbol('lento')
+// Error de red o de lentitud (incluye el corte por tiempo de supabase-config.js: "Conexión lenta")
+const esErrorRed = (msg) => /fetch|network|failed|timeout|abort|lenta|conexi/i.test(String(msg))
 
 let perfil = null
 let modo = localStorage.getItem(LS_MODO) === 'salida' ? 'salida' : 'entrada'
@@ -40,6 +49,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const sesion = await verificarSesion('regente')
   if (!sesion) return
   perfil = sesion.perfil
+  silenciarAvisoLento(true)        // esta pantalla tiene su propio indicador de red y de pendientes
   $('esc-usuario').textContent = perfil.nombre_completo
 
   $('btn-salir').onclick = async () => {
@@ -139,6 +149,7 @@ function conectarEventos() {
   }
 
   window.addEventListener('online',  () => { pintarRed(); sincronizar(); cargarLista() })
+  setInterval(() => sincronizar().catch(() => {}), SYNC_MS)
   window.addEventListener('offline', pintarRed)
 }
 
@@ -209,26 +220,34 @@ async function procesar({ codigo = null, estudianteId = null }) {
 
   if (enLinea()) {
     try {
-      const r = await api.registrar({ ...base, hora: null })      // con internet: hora del servidor
+      const envio = api.registrar({ ...base, hora: null })      // con internet: hora del servidor
+      // Con la lista guardada se puede mostrar al estudiante sin esperar: se espera al servidor hasta 3 s
+      let r = local ? await Promise.race([envio, new Promise(ok => setTimeout(() => ok(LENTO), ESPERA_MS))]) : await envio
+      if (r === LENTO) {
+        envio.then(() => {}, () => {})   // si responde tarde, ya quedó registrado; la cola no lo duplica
+        throw new Error('timeout: el servidor tarda en responder')
+      }
       ultimoRegistro = { registroId: r.registro_id, offline: false }
       mostrarResultado({
         clase: r.duplicado ? 'aviso' : 'ok', tipo: r.tipo, nombre: r.nombre, curso: r.curso,
         foto: r.foto_url, hora: r.hora, estado: r.estado, duplicado: r.duplicado, manual: r.metodo === 'manual',
       })
-      agregarReciente({ nombre: r.nombre, tipo: r.tipo, hora: r.hora, estado: r.estado, duplicado: !!r.duplicado, pendiente: false })
-      if (!r.duplicado) sumarContador(r.tipo, r.estado)
+      // Un escaneo repetido solo muestra la tarjeta amarilla: no agrega otro renglón (el estudiante ya está en la lista)
+      if (!r.duplicado) {
+        agregarReciente({ nombre: r.nombre, tipo: r.tipo, hora: r.hora, estado: r.estado, duplicado: false, pendiente: false })
+        sumarContador(r.tipo, r.estado)
+      }
       return
     } catch (e) {
       const msg = String(e?.message ?? e)
-      const esRed = /fetch|network|Failed|timeout/i.test(msg)
-      if (!esRed) { mostrarError(msg); return }
-      // Falló la red en este instante: se guarda en la cola
+      if (!esErrorRed(msg)) { mostrarError(msg); return }
+      // Falló o tardó la red en este instante: se guarda en la cola
     }
   }
 
   // ── Sin internet ──
   if (!local) { mostrarError(codigo ? 'QR no reconocido en la lista guardada' : 'Estudiante no encontrado'); return }
-  const item = { ...base, hora: new Date().toISOString(), motivo: null, nombre: local.nombre_completo }
+  const item = { ...base, hora: new Date(ahora).toISOString(), motivo: null, nombre: local.nombre_completo }   // hora del escaneo
   await cola.encolar(item)
   ultimoRegistro = { clientUuid, offline: true }
   mostrarResultado({
@@ -255,7 +274,7 @@ function mostrarResultado({ clase, tipo, nombre, curso, foto, hora, estado, dupl
     est.textContent = 'Guardado en el celular · se enviará al volver internet'
     est.style.background = '#fef9c3'; est.style.color = '#854d0e'
   } else if (duplicado) {
-    est.textContent = 'Ya estaba registrado hace instantes (duplicado)'
+    est.textContent = `Ya registrado a las ${api.horaBolivia(hora)} · no se volvió a guardar`
     est.style.background = '#fef9c3'; est.style.color = '#854d0e'
   } else {
     const e = api.ESTADOS[estado] ?? api.ESTADOS.a_tiempo
@@ -276,7 +295,7 @@ function mostrarResultado({ clase, tipo, nombre, curso, foto, hora, estado, dupl
 function actualizarTarjeta(r) {
   const est = $('res-estado')
   if (r.duplicado) {
-    est.textContent = 'Ya estaba registrado hace instantes (duplicado)'
+    est.textContent = `Ya registrado a las ${api.horaBolivia(r.hora)} · no se volvió a guardar`
     est.style.background = '#fef9c3'; est.style.color = '#854d0e'
     $('resultado').className = 'resultado aviso'
     $('motivo').style.display = 'none'
@@ -409,7 +428,7 @@ function pintarRecientes() {
     return `<div class="reciente" style="border-left-color:${borde};">
       <span style="display:flex;align-items:center;gap:8px;min-width:0;"><span class="rec-ini">${escapeHtml(iniciales(r.nombre))}</span>
       <span style="min-width:0;"><strong>${r.tipo === 'entrada' ? '⬇ Entrada' : '⬆ Salida'}</strong> · ${escapeHtml(r.nombre ?? '')}</span></span>
-      <span>${api.horaBolivia(r.hora)} ${r.pendiente ? '⏳' : r.rechazado ? '✕' : r.duplicado ? '<span title="Duplicado: ya estaba registrado">⧉</span>' : (e ? e.icono : '')}</span>
+      <span>${api.horaBolivia(r.hora)} ${r.pendiente ? '⏳' : r.rechazado ? '✕' : r.duplicado ? '<span title="Ya registrado: no se volvió a guardar">⧉</span>' : (e ? e.icono : '')}</span>
     </div>`
   }).join('')
 }
@@ -502,7 +521,7 @@ function mostrarFlash({ error = null, tipo, nombre, curso, foto, hora, estado, d
   if (!f) return
   let fondo, estadoTxt, sonido
   if (error) { fondo = '#dc2626'; sonido = 'error' }
-  else if (duplicado) { fondo = '#ca8a04'; estadoTxt = 'Ya estaba registrado (duplicado)'; sonido = 'aviso' }
+  else if (duplicado) { fondo = '#ca8a04'; estadoTxt = `Ya registrado a las ${api.horaBolivia(hora)}`; sonido = 'aviso' }
   else if (pendiente) { fondo = '#475569'; estadoTxt = '⏳ Guardado en el celular · se enviará con internet'; sonido = 'ok' }
   else {
     const e = api.ESTADOS[estado] ?? api.ESTADOS.a_tiempo

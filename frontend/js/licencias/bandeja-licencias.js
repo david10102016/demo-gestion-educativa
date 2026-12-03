@@ -14,6 +14,8 @@ import {
   resolverLicencia, revisarVinculacion, nombresUsuarios, cursosDeEstudiantes,
 } from './licencias-api.js'
 import { montarPermisos } from './permisos.js'
+import { apiLicencia, imprimirComprobante, MOTIVO_TXT } from './comprobante-licencia.js'
+import { pedirMotivo } from '../pagos/recibos.js'
 
 const ctx = { rol: null, colegioId: null, puedeLic: false, puedeVinc: false, tab: null, filtro: 'pendiente', colegio: '' }
 
@@ -73,7 +75,7 @@ function montar(cont) {
   const tabs = []
   if (ctx.puedeLic) tabs.push(['solicitudes', 'Solicitudes'])
   if (ctx.puedeVinc) tabs.push(['vinculaciones', 'Verificar tutores'])
-  if (ctx.rol === 'director') tabs.push(['permisos', 'Permisos'])
+  if (ctx.rol === 'director') tabs.push(['permisos', 'Permisos'], ['comprobante', 'Comprobante'])
   if (!tabs.find(t => t[0] === ctx.tab)) ctx.tab = tabs[0]?.[0]
   cont.innerHTML = `
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
@@ -85,6 +87,7 @@ function montar(cont) {
   if (ctx.tab === 'solicitudes') pintarSolicitudes(box)
   else if (ctx.tab === 'vinculaciones') pintarVinculaciones(box)
   else if (ctx.tab === 'permisos') montarPermisos(box, ctx.colegioId)
+  else if (ctx.tab === 'comprobante') pintarConfigComprobante(box)
 }
 
 // ───────────────────── Modal simple ─────────────────────
@@ -126,12 +129,15 @@ async function pintarSolicitudes(box) {
   box.innerHTML = `
     <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
       <select id="lic-filtro">
-        ${['pendiente', 'aprobada', 'rechazada', 'cancelada', 'todas'].map(k => `<option value="${k}" ${ctx.filtro === k ? 'selected' : ''}>${k === 'todas' ? 'Todas' : ESTADOS[k].txt + 's'}</option>`).join('')}
+        ${['pendiente', 'aprobada', 'rechazada', 'cancelada', 'anulada', 'todas'].map(k => `<option value="${k}" ${ctx.filtro === k ? 'selected' : ''}>${k === 'todas' ? 'Todas' : ESTADOS[k].txt + 's'}</option>`).join('')}
       </select>
       <input type="text" id="lic-buscar" placeholder="Buscar estudiante…" style="flex:1;min-width:180px;">
+      <button class="btn btn-primary" id="lic-ventanilla">+ Licencia en ventanilla</button>
     </div>
+    <p style="font-size:0.8rem;color:var(--color-text-secondary);margin:-6px 0 12px;">Para cuando el padre, la madre o el responsable viene al colegio a pedir la licencia: queda aprobada en el acto y sale su comprobante para imprimir o fotografiar.</p>
     <div id="lic-lista"><p style="color:var(--color-text-secondary);">Cargando…</p></div>`
   box.querySelector('#lic-filtro').onchange = e => { ctx.filtro = e.target.value; pintarSolicitudes(box) }
+  box.querySelector('#lic-ventanilla').onclick = () => licenciaVentanilla(box)
 
   let q = supabase.from('licencias').select('*').eq('colegio_id', ctx.colegioId).order('created_at', { ascending: false }).limit(300)
   if (ctx.filtro !== 'todas') q = q.eq('estado', ctx.filtro)
@@ -144,8 +150,8 @@ async function pintarSolicitudes(box) {
   const [nombres, cursos, parent, verif] = await Promise.all([
     nombresUsuarios(filas.flatMap(l => [l.estudiante_id, l.tutor_id, l.resuelto_por])),
     cursosDeEstudiantes(filas.map(l => l.estudiante_id)),
-    supabase.from('tutor_estudiante').select('tutor_id, estudiante_id, parentesco').in('tutor_id', [...new Set(filas.map(l => l.tutor_id))]),
-    ctx.puedeVinc ? supabase.from('tutor_verificacion').select('tutor_id, estado').in('tutor_id', [...new Set(filas.map(l => l.tutor_id))]) : { data: [] },
+    supabase.from('tutor_estudiante').select('tutor_id, estudiante_id, parentesco').in('tutor_id', [...new Set(filas.map(l => l.tutor_id).filter(Boolean))]),
+    ctx.puedeVinc ? supabase.from('tutor_verificacion').select('tutor_id, estado').in('tutor_id', [...new Set(filas.map(l => l.tutor_id).filter(Boolean))]) : { data: [] },
   ])
   const parentesco = (t, e) => (parent.data ?? []).find(p => p.tutor_id === t && p.estudiante_id === e)?.parentesco
   const sinRevisar = t => (verif.data ?? []).find(v => v.tutor_id === t)?.estado === 'pendiente'
@@ -153,28 +159,32 @@ async function pintarSolicitudes(box) {
   const render = (filtroTxt = '') => {
     const f = filtroTxt.toLowerCase()
     lista.innerHTML = filas.filter(l => !f || (nombres[l.estudiante_id] ?? '').toLowerCase().includes(f)).map(l => {
-      const st = ESTADOS[l.estado]
-      const par = parentesco(l.tutor_id, l.estudiante_id)
+      const st = ESTADOS[l.estado] ?? ESTADOS.pendiente
+      const ventanilla = l.via === 'ventanilla'
+      const par = ventanilla ? l.solicitante_parentesco : parentesco(l.tutor_id, l.estudiante_id)
+      const quien = ventanilla ? `${l.solicitante_nombre ?? ''}${l.solicitante_carnet ? ' · CI ' + l.solicitante_carnet : ''}` : (nombres[l.tutor_id] ?? 'Tutor')
       return `<div class="card" style="margin-bottom:10px;padding:14px 16px;">
         <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <div><div style="font-weight:700;">${esc(nombres[l.estudiante_id] ?? 'Estudiante')}</div>
             <div style="font-size:0.8rem;color:var(--color-text-secondary);">${esc(cursos[l.estudiante_id] ?? '')}</div></div>
           <span class="badge ${st.badge}" style="align-self:flex-start;">${st.txt}</span>
         </div>
-        <div style="font-size:0.88rem;margin-top:6px;"><b>${MOTIVOS[l.motivo]}</b> · ${rangoTexto(l.fecha_inicio, l.fecha_fin)}</div>
+        <div style="font-size:0.88rem;margin-top:6px;"><b>${MOTIVO_TXT[l.motivo] ?? l.motivo}</b> · ${rangoTexto(l.fecha_inicio, l.fecha_fin)}${l.numero ? ` · <span style="color:var(--color-text-secondary);">${esc(l.numero)}</span>` : ''}</div>
         <div style="font-size:0.85rem;margin-top:4px;">${esc(l.descripcion)}</div>
         <div style="font-size:0.78rem;color:var(--color-text-3);margin-top:6px;">
-          Solicitó: ${esc(nombres[l.tutor_id] ?? 'Tutor')}${par ? ' (' + esc(PARENTESCOS[par] ?? par) + ')' : ''} · ${fechaCorta(l.created_at.slice(0, 10))}
-          ${sinRevisar(l.tutor_id) ? ' · <span class="badge badge-warning">⚠️ Vínculo sin revisar</span>' : ''}
+          Solicitó: ${esc(quien)}${par ? ' (' + esc(PARENTESCOS[par] ?? par) + ')' : ''} · ${fechaCorta(l.created_at.slice(0, 10))}${ventanilla ? ' · en ventanilla' : ''}
+          ${!ventanilla && sinRevisar(l.tutor_id) ? ' · <span class="badge badge-warning">Vínculo sin revisar</span>' : ''}
         </div>
         ${l.estado === 'rechazada' ? `<div style="font-size:0.8rem;margin-top:6px;color:#991b1b;">Rechazada: ${esc(RECHAZO_LICENCIA[l.motivo_respuesta] ?? '')}${l.nota_respuesta ? ' — ' + esc(l.nota_respuesta) : ''}</div>` : ''}
         ${l.estado === 'aprobada' && l.nota_respuesta ? `<div style="font-size:0.8rem;margin-top:6px;">Nota: ${esc(l.nota_respuesta)}</div>` : ''}
         ${l.resuelto_por ? `<div style="font-size:0.75rem;color:var(--color-text-3);margin-top:4px;">Resuelta por ${esc(nombres[l.resuelto_por] ?? '')}</div>` : ''}
+        ${l.estado === 'anulada' ? `<div style="font-size:0.8rem;margin-top:6px;color:#991b1b;">Anulada: ${esc(l.motivo_anulacion ?? '')}</div>` : ''}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-          ${l.comprobante ? `<button class="btn btn-sm btn-secondary" data-ver="${l.id}">📎 Ver comprobante</button>` : '<span style="font-size:0.78rem;color:var(--color-text-3);align-self:center;">Sin comprobante</span>'}
-          ${l.estado === 'pendiente' ? `<button class="btn btn-sm btn-primary" data-aprobar="${l.id}">✓ Aprobar</button>
-             <button class="btn btn-sm" style="background:#ef4444;color:#fff;" data-rechazar="${l.id}">✕ Rechazar</button>` : ''}
-          ${l.estado === 'aprobada' ? `<button class="btn btn-sm btn-secondary" data-imprimir="${l.id}">🖨 Imprimir</button>` : ''}
+          ${l.comprobante ? `<button class="btn btn-sm btn-secondary" data-ver="${l.id}">Ver respaldo adjunto</button>` : (ventanilla ? '' : '<span style="font-size:0.78rem;color:var(--color-text-3);align-self:center;">Sin respaldo adjunto</span>')}
+          ${l.estado === 'pendiente' ? `<button class="btn btn-sm btn-primary" data-aprobar="${l.id}">Aprobar</button>
+             <button class="btn btn-sm" style="background:#ef4444;color:#fff;" data-rechazar="${l.id}">Rechazar</button>` : ''}
+          ${l.numero ? `<button class="btn btn-sm btn-secondary" data-imprimir="${l.id}">Imprimir comprobante</button>` : ''}
+          ${l.estado === 'aprobada' && ctx.rol === 'director' ? `<button class="btn btn-sm" style="background:#ef4444;color:#fff;" data-anular="${l.id}">Anular</button>` : ''}
         </div>
       </div>`
     }).join('') || `<div class="card" style="text-align:center;color:var(--color-text-secondary);">Sin coincidencias.</div>`
@@ -186,15 +196,17 @@ async function pintarSolicitudes(box) {
     })
     lista.querySelectorAll('[data-aprobar]').forEach(b => b.onclick = async () => {
       const r = await pedirRespuesta('Aprobar licencia', null, false); if (!r) return
-      await accion(() => resolverLicencia(b.dataset.aprobar, true, null, r.nota), 'Licencia aprobada', box)
+      await accion(() => resolverLicencia(b.dataset.aprobar, true, null, r.nota), 'Licencia aprobada: el tutor ya puede descargar su comprobante', box)
     })
     lista.querySelectorAll('[data-rechazar]').forEach(b => b.onclick = async () => {
       const r = await pedirRespuesta('Rechazar licencia', RECHAZO_LICENCIA); if (!r) return
       await accion(() => resolverLicencia(b.dataset.rechazar, false, r.motivo, r.nota), 'Licencia rechazada', box)
     })
-    lista.querySelectorAll('[data-imprimir]').forEach(b => b.onclick = () => {
-      const l = porId(b.dataset.imprimir)
-      imprimir(l, nombres, cursos[l.estudiante_id], PARENTESCOS[parentesco(l.tutor_id, l.estudiante_id)] ?? '')
+    lista.querySelectorAll('[data-imprimir]').forEach(b => b.onclick = () => imprimirComprobante(b.dataset.imprimir))
+    lista.querySelectorAll('[data-anular]').forEach(b => b.onclick = async () => {
+      const motivo = await pedirMotivo('Anular licencia', 'El comprobante quedará anulado y su QR lo mostrará así. Escribe el motivo (mínimo 5 letras).', 'Anular')
+      if (!motivo) return
+      await accion(() => apiLicencia.anular(b.dataset.anular, motivo), 'Licencia anulada', box)
     })
   }
   render()
@@ -212,27 +224,6 @@ function verImagen(titulo, urls) {
   modal(titulo, urls.map(u => `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="" style="width:100%;border-radius:10px;margin-bottom:10px;border:1px solid var(--color-border);"></a>`).join('')
     + '<small style="color:var(--color-text-3);">Toca la imagen para abrirla en tamaño completo. El enlace vence en 5 minutos.</small>',
     '<button class="btn btn-secondary" data-cerrar>Cerrar</button>')
-}
-
-function imprimir(l, nombres, curso, parentesco) {
-  const w = window.open('', '_blank')
-  if (!w) return toast('Permite las ventanas emergentes para imprimir', 'warning')
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Licencia</title>
-    <style>body{font-family:Arial,sans-serif;max-width:680px;margin:30px auto;color:#111}h1{font-size:20px;text-align:center;margin:0}
-    h2{font-size:15px;text-align:center;margin:4px 0 24px;font-weight:normal}td{padding:8px 6px;border-bottom:1px solid #ddd;vertical-align:top}
-    td:first-child{font-weight:bold;width:180px}.f{display:flex;justify-content:space-between;margin-top:70px}.f div{border-top:1px solid #000;width:40%;text-align:center;padding-top:6px;font-size:13px}</style></head>
-    <body><h1>${esc(ctx.colegio.toUpperCase())}</h1><h2>LICENCIA DE ESTUDIANTE</h2><table>
-    <tr><td>Estudiante</td><td>${esc(nombres[l.estudiante_id] ?? '')}</td></tr>
-    <tr><td>Curso</td><td>${esc(curso ?? '')}</td></tr>
-    <tr><td>Motivo</td><td>${esc((MOTIVOS[l.motivo] ?? '').replace(/^\S+\s/, ''))}</td></tr>
-    <tr><td>Fechas</td><td>${rangoTexto(l.fecha_inicio, l.fecha_fin)}</td></tr>
-    <tr><td>Descripción</td><td>${esc(l.descripcion)}</td></tr>
-    <tr><td>Solicitado por</td><td>${esc(nombres[l.tutor_id] ?? '')}${parentesco ? ' (' + esc(parentesco) + ')' : ''}</td></tr>
-    <tr><td>Aprobado por</td><td>${esc(nombres[l.resuelto_por] ?? '')} · ${l.resuelto_en ? new Date(l.resuelto_en).toLocaleString('es-BO') : ''}</td></tr>
-    ${l.nota_respuesta ? `<tr><td>Nota</td><td>${esc(l.nota_respuesta)}</td></tr>` : ''}
-    </table><div class="f"><div>Dirección</div><div>Sello</div></div>
-    <script>window.onload=()=>window.print()<\/script></body></html>`)
-  w.document.close()
 }
 
 // ───────────────────── Vinculaciones ─────────────────────
@@ -286,4 +277,86 @@ async function pintarVinculaciones(box) {
     if (!await confirmar('Rechazar', 'Se desactivarán los vínculos de este tutor con sus hijos en el colegio. Deberá acercarse a dirección.', 'Rechazar', 'Cancelar')) return
     await accion(() => revisarVinculacion(b.dataset.no, false, r.motivo, r.nota), 'Vinculación rechazada', box)
   })
+}
+// ───────────────────── Licencia en ventanilla ─────────────────────
+async function licenciaVentanilla(box) {
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(new Date())
+  const m = modal('Licencia en ventanilla', `
+    <p style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 12px;">Pide el carnet a la persona que solicita. La licencia queda aprobada al guardar y sale el comprobante para imprimir.</p>
+    <div class="form-group"><label style="font-weight:600;">Estudiante *</label>
+      <input type="text" id="vt-buscar" placeholder="Escribe apellido o carnet del estudiante" style="width:100%;" autocomplete="off">
+      <div id="vt-resultados" style="max-height:180px;overflow-y:auto;"></div>
+      <div id="vt-elegido" style="font-size:0.88rem;font-weight:700;margin-top:6px;"></div></div>
+    <div class="grid-2">
+      <div class="form-group"><label style="font-weight:600;">Motivo *</label><select id="vt-motivo" style="width:100%;"><option value="">Selecciona…</option>
+        ${Object.entries(MOTIVO_TXT).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
+      <div class="form-group"><label style="font-weight:600;">Parentesco *</label><select id="vt-par" style="width:100%;"><option value="">Selecciona…</option>
+        ${Object.entries(PARENTESCOS).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('')}</select></div>
+      <div class="form-group"><label style="font-weight:600;">Desde *</label><input type="date" id="vt-ini" value="${hoy}" style="width:100%;"></div>
+      <div class="form-group"><label style="font-weight:600;">Hasta *</label><input type="date" id="vt-fin" value="${hoy}" style="width:100%;"></div>
+    </div>
+    <div class="form-group"><label style="font-weight:600;">Descripción *</label>
+      <textarea id="vt-desc" rows="2" maxlength="${LIMITES.descripcion}" style="width:100%;" placeholder="Ejemplo: control médico"></textarea></div>
+    <div class="grid-2">
+      <div class="form-group"><label style="font-weight:600;">Nombre de quien solicita *</label><input type="text" id="vt-nombre" maxlength="120" style="width:100%;" placeholder="Apellidos y nombres"></div>
+      <div class="form-group"><label style="font-weight:600;">Carnet de quien solicita *</label><input type="text" id="vt-carnet" maxlength="14" style="width:100%;" inputmode="numeric"></div>
+    </div>
+    <p id="vt-err" style="color:#b91c1c;font-size:0.82rem;margin:0;display:none;"></p>`,
+    `<button class="btn btn-secondary" data-cerrar>Cancelar</button><button class="btn btn-primary" id="vt-ok">Aprobar y generar comprobante</button>`)
+  let elegido = null, t = null
+  const res = m.querySelector('#vt-resultados')
+  m.querySelector('#vt-buscar').oninput = (e) => {
+    clearTimeout(t)
+    const q = e.target.value.trim()
+    if (q.length < 3) { res.innerHTML = ''; return }
+    t = setTimeout(async () => {
+      const porCarnet = /^[0-9]+$/.test(q)
+      let consulta = supabase.from('estudiantes').select('id, carnet, usuarios!inner(nombre_completo, activo), cursos(nombre_completo)')
+        .eq('colegio_id', ctx.colegioId).eq('estado', 'activo').eq('usuarios.activo', true).limit(12)
+      consulta = porCarnet ? consulta.ilike('carnet', `${q}%`) : consulta.ilike('usuarios.nombre_completo', `%${q.replace(/[%_]/g, '')}%`)
+      const { data } = await consulta
+      res.innerHTML = (data ?? []).map(e => `<button type="button" class="btn btn-sm btn-secondary" style="display:block;width:100%;text-align:left;margin-top:4px;" data-est="${e.id}">${esc(e.usuarios?.nombre_completo ?? '')} · ${esc(e.cursos?.nombre_completo ?? '')} · CI ${esc(e.carnet ?? '')}</button>`).join('')
+        || '<div style="font-size:0.8rem;color:var(--color-text-3);margin-top:4px;">Sin coincidencias</div>'
+      res.querySelectorAll('[data-est]').forEach(b => b.onclick = () => {
+        elegido = b.dataset.est
+        m.querySelector('#vt-elegido').textContent = b.textContent
+        res.innerHTML = ''
+      })
+    }, 300)
+  }
+  m.querySelector('#vt-ok').onclick = async () => {
+    const v = (id) => m.querySelector(id).value.trim()
+    const error = !elegido ? 'Elige al estudiante' : !v('#vt-motivo') ? 'Elige el motivo' : !v('#vt-par') ? 'Elige el parentesco'
+      : v('#vt-desc').length < 5 ? 'Escribe la descripción (mínimo 5 letras)' : v('#vt-nombre').length < 5 ? 'Escribe el nombre de quien solicita'
+      : !/^[0-9]{5,10}([- ]?[A-Za-z0-9]{1,3})?$/.test(v('#vt-carnet')) ? 'Carnet de quien solicita no válido' : null
+    const ep = m.querySelector('#vt-err')
+    if (error) { ep.textContent = error; ep.style.display = 'block'; return }
+    ep.style.display = 'none'
+    mostrarLoader('Registrando licencia…')
+    try {
+      const c = await apiLicencia.ventanilla({ estudianteId: elegido, motivo: v('#vt-motivo'), inicio: v('#vt-ini'), fin: v('#vt-fin'),
+        descripcion: v('#vt-desc'), nombre: v('#vt-nombre'), carnet: v('#vt-carnet'), parentesco: v('#vt-par') })
+      ocultarLoader(); m.remove()
+      toast(`Licencia ${c.numero} aprobada`, 'success')
+      await imprimirComprobante(c.id, { ...c, es_duplicado: false })
+      ctx.filtro = 'aprobada'; pintarSolicitudes(box)
+    } catch (e) { ocultarLoader(); ep.textContent = e.message; ep.style.display = 'block' }
+  }
+}
+
+// ───────────────────── Nota al pie del comprobante (solo director) ─────────────────────
+const NOTA_DEFECTO = 'Las tareas pendientes durante la licencia se presentan según las normas internas del colegio.'
+async function pintarConfigComprobante(box) {
+  const { data } = await supabase.from('config_licencias').select('nota_pie').eq('colegio_id', ctx.colegioId).maybeSingle()
+  box.innerHTML = `<div class="card">
+    <div style="font-weight:700;margin-bottom:6px;">Nota al pie del comprobante de licencia</div>
+    <p style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 10px;">Aparece al final de cada comprobante (en línea y en ventanilla). Úsala para recordar las normas internas del colegio, por ejemplo el plazo para presentar tareas pendientes.</p>
+    <textarea id="cfg-nota" rows="3" maxlength="250" style="width:100%;">${esc(data?.nota_pie ?? NOTA_DEFECTO)}</textarea>
+    <div style="display:flex;justify-content:flex-end;margin-top:10px;"><button class="btn btn-primary" id="cfg-guardar">Guardar</button></div></div>`
+  box.querySelector('#cfg-guardar').onclick = async () => {
+    const nota = box.querySelector('#cfg-nota').value.trim()
+    if (!nota) return toast('Escribe la nota', 'warning')
+    const { error } = await supabase.from('config_licencias').upsert({ colegio_id: ctx.colegioId, nota_pie: nota }, { onConflict: 'colegio_id' })
+    error ? toast(error.message, 'error') : toast('Nota guardada', 'success')
+  }
 }

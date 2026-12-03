@@ -25,8 +25,8 @@ import { calcularPromedioAnualLote } from '../utils/promedio-anual.js'
 import { notaOficial, fmtNota, tituloExacto } from '../utils/estado-notas.js'
 import { exportarCredencialesPDF } from './credenciales-pdf.js'
 import '../porteria/porteria-director.js'
+import { initRecibosDirector, renderConfigRecibos } from '../pagos/recibos-director-ui.js'
 import { initReportesPagos, renderReporteCurso, renderConfigMensualidad } from '../pagos/reportes-pagos.js'
-import { initBandejaComprobantes } from '../pagos/bandeja-comprobantes.js'
 import { validarNombre, validarTelefono } from '../utils/validaciones.js'
 window.exportarCredencialesPDF = exportarCredencialesPDF
 window.renderReporteCurso = renderReporteCurso
@@ -65,6 +65,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!finanzasActivo) {
     const navPagos = document.getElementById('nav-pagos')
     if (navPagos) navPagos.style.display = 'none'
+    const tabRecibos = document.getElementById('tab-config-recibos')   // sin Finanzas no hay recibos
+    if (tabRecibos) tabRecibos.style.display = 'none'
   }
 
   // Carreras técnicas: respetar el valor guardado en config (no solo el switch en caliente)
@@ -107,7 +109,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 // ─── NAVEGACIÓN ──────────────────────────────────────────
 window.mostrarSeccion = function(nombre) {
   if (nombre === 'reportes') { setTimeout(() => initReportesDirector(), 50) }
-  if (nombre === 'pagos') { setTimeout(() => { initBandejaComprobantes(document.getElementById('director-bandeja-comprobantes')); initReportesPagos() }, 50) }
+  if (nombre === 'pagos') { setTimeout(() => initReportesPagos(), 50); setTimeout(() => initRecibosDirector(), 80) }
   document.querySelectorAll('.section-content').forEach(s => s.classList.add('hidden'))
   document.querySelectorAll('.nav-item[data-section]').forEach(b => b.classList.remove('active'))
 
@@ -1756,6 +1758,7 @@ function iniciarConfiguracion() {
 async function renderConfigTab(tab) {
   const c = document.getElementById('config-contenido')
   if (tab === 'porteria') { await window.renderConfigPorteria?.(c); return }
+  if (tab === 'recibos') { await renderConfigRecibos(c); return }
 
   if (tab === 'colegio') {
     const { data: col } = await supabase.from('colegios').select('*').eq('id', perfil.colegio_id).single()

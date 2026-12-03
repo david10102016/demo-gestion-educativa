@@ -897,6 +897,26 @@ async function _verEntregasActividad(actividadId) {
   const { data: actLim } = await supabase.from('actividades').select('fecha_limite, hora_limite').eq('id', actividadId).maybeSingle()
   const tardiaDe = item => tardanzaEntrega(actLim, item.entregas)
 
+  // Licencias aprobadas cerca del plazo (solo información para el profesor; el sistema no cambia el plazo).
+  // Cuenta la licencia que cubre algún día de la semana que termina en la fecha límite.
+  const licDe = {}
+  if (actLim?.fecha_limite) {
+    const conTardia = lista.filter(i => i.entrega && tardiaDe(i)).map(i => i.estudiante_id)
+    if (conTardia.length) {
+      const d = new Date(actLim.fecha_limite + 'T12:00:00'); d.setDate(d.getDate() - 6)
+      const desde = d.toISOString().slice(0, 10)
+      const { data: lics } = await supabase.from('licencias').select('estudiante_id, fecha_inicio, fecha_fin')
+        .eq('estado', 'aprobada').in('estudiante_id', conTardia).lte('fecha_inicio', actLim.fecha_limite).gte('fecha_fin', desde)
+      ;(lics ?? []).forEach(l => { licDe[l.estudiante_id] = l })
+    }
+  }
+  const fCorta = (x) => new Date(x + 'T12:00:00').toLocaleDateString('es-BO', { day: '2-digit', month: '2-digit' })
+  const marcaLic = (id) => {
+    const l = licDe[id]; if (!l) return ''
+    const rango = l.fecha_inicio === l.fecha_fin ? fCorta(l.fecha_inicio) : `${fCorta(l.fecha_inicio)} al ${fCorta(l.fecha_fin)}`
+    return `<span title="Licencia aprobada por dirección. Revise las normas del colegio para aceptar la entrega." style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:700;">Licencia aprobada ${rango}</span>`
+  }
+
   // Cargar notas existentes para esta actividad
   const { data: notasExist } = await supabase
     .from('notas')
@@ -952,7 +972,7 @@ async function _verEntregasActividad(actividadId) {
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap;">
               ${e
-                ? `${tardiaDe(item) ? `<span title="Subida después del plazo" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:700;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Tardía +${tardiaDe(item).texto}</span>` : ''}${item.entregas.map(x => `<a href="${escapeHtml(x.archivo_url)}" target="_blank" rel="noopener"
+                ? `${tardiaDe(item) ? `<span title="Subida después del plazo" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:700;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Tardía +${tardiaDe(item).texto}</span>${marcaLic(item.estudiante_id)}` : ''}${item.entregas.map(x => `<a href="${escapeHtml(x.archivo_url)}" target="_blank" rel="noopener"
                     title="${escapeHtml(x.archivo_nombre ?? '')}"
                     style="display:inline-flex;align-items:center;gap:6px;
                       background:#f0fdf4;color:#15803d;padding:5px 12px;
@@ -1222,7 +1242,7 @@ function _emptyState(icon, msg) {
 }
 
 function _skeleton() {
-  return `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;">
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px;">
     ${[1,2,3].map(() => `<div class="act-card-skeleton"></div>`).join('')}
   </div>`
 }

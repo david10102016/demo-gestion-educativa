@@ -209,7 +209,7 @@ export async function subirComprobante(archivo, tutorId) {
  * @param {string} comprobanteNombre — nombre del archivo
  * @param {string} observacion — nota opcional del tutor
  */
-export async function registrarPagos(hijos, comprobanteUrl, comprobanteNombre, observacion = '', numeroTransaccion = '', montoDeclarado = null) {
+export async function registrarPagos(hijos, comprobanteUrl, comprobanteNombre, observacion = '', numeroTransaccion = '', montoDeclarado = null, metodoPago = null) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error('No hay sesión activa')
 
@@ -231,13 +231,20 @@ export async function registrarPagos(hijos, comprobanteUrl, comprobanteNombre, o
       comprobante_nombre:   comprobanteNombre ?? null,
       observacion_tutor:    observacion || null,
       numero_transaccion:   numeroTransaccion || null,
-      monto_declarado:      montoDeclarado ?? null
+      monto_declarado:      montoDeclarado ?? null,
+      metodo_pago:          metodoPago || null      // 'transferencia' | 'qr' (migración 124)
     }
   }))
 
-  const { error } = await supabase
+  let { error } = await supabase
     .from('pagos_mensualidad')
     .insert(registros)
+
+  // Si la migración 124 aún no se aplicó, la columna metodo_pago no existe: se reintenta sin ella
+  // para no bloquear el pago del padre.
+  if (error && /metodo_pago/.test(error.message ?? '')) {
+    ;({ error } = await supabase.from('pagos_mensualidad').insert(registros.map(({ metodo_pago, ...r }) => r)))
+  }
 
   if (error) {
     if (error.code === '23505') {
@@ -258,7 +265,7 @@ export async function registrarPagos(hijos, comprobanteUrl, comprobanteNombre, o
  * Obtener pagos pendientes o en revisión para la bandeja de la secretaria
  */
 export async function obtenerPagosPendientes() {
-  const { data, error } = await supabase
+  const consulta = (extra) => supabase
     .from('pagos_mensualidad')
     .select(`
       id,
@@ -271,7 +278,7 @@ export async function obtenerPagosPendientes() {
       observacion_tutor,
       numero_transaccion,
       monto_declarado,
-      created_at,
+      created_at,${extra}
       estudiantes!inner (
         carnet,
         usuarios!inner ( nombre_completo ),
@@ -284,6 +291,8 @@ export async function obtenerPagosPendientes() {
     .in('estado', ['pendiente', 'en_revision'])
     .order('created_at', { ascending: true })
 
+  let { data, error } = await consulta('\n      metodo_pago,')
+  if (error && /metodo_pago/.test(error.message ?? '')) ({ data, error } = await consulta(''))   // migración 124 sin aplicar
   if (error) throw error
   return data ?? []
 }
@@ -300,13 +309,16 @@ export async function revisarPago(pagoId, accion, observacion = '') {
     throw new Error('Acción inválida')
   }
 
-  // Actualizar estado del pago
-  const { error: errorPago } = await supabase
+  // Actualizar estado del pago. Solo si sigue pendiente: si otra persona ya lo revisó, no se vuelve a aprobar/rechazar.
+  const { data: actualizados, error: errorPago } = await supabase
     .from('pagos_mensualidad')
     .update({ estado: accion })
     .eq('id', pagoId)
+    .in('estado', ['pendiente', 'en_revision'])
+    .select('id')
 
   if (errorPago) throw errorPago
+  if (!actualizados?.length) throw new Error('Este pago ya fue revisado por otra persona. Actualiza la bandeja.')
 
   // Registrar la revisión en el log de auditoría
   const { error: errorRevision } = await supabase
@@ -321,6 +333,44 @@ export async function revisarPago(pagoId, accion, observacion = '') {
   if (errorRevision) throw errorRevision
 
   return true
+}
+
+/**
+ * Aprobar en un solo paso todos los meses de una transacción del padre (mismo envío).
+ * Solo aprueba los que siguen pendientes; si otra persona ya revisó alguno, no aprueba nada.
+ * @returns {Promise<string[]>} ids aprobados
+ */
+export async function aprobarPagos(pagoIds, observacion = '') {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('No hay sesión activa')
+  const ids = [...new Set(pagoIds ?? [])]
+  if (!ids.length) throw new Error('No hay pagos para aprobar')
+
+  const { data: vigentes, error: errLee } = await supabase
+    .from('pagos_mensualidad').select('id, estado').in('id', ids)
+  if (errLee) throw errLee
+  if ((vigentes ?? []).length !== ids.length || vigentes.some(p => !['pendiente', 'en_revision'].includes(p.estado))) {
+    throw new Error('Uno o más meses de esta transacción ya fueron revisados por otra persona. Actualiza la bandeja.')
+  }
+
+  const { data: actualizados, error } = await supabase
+    .from('pagos_mensualidad')
+    .update({ estado: 'aprobado' })
+    .in('id', ids)
+    .in('estado', ['pendiente', 'en_revision'])
+    .select('id')
+  if (error) throw error
+  const hechos = (actualizados ?? []).map(p => p.id)
+
+  if (hechos.length) {
+    const { error: errRev } = await supabase.from('revisiones_pago').insert(
+      hechos.map(id => ({ pago_id: id, revisado_por: user.id, accion: 'aprobado', observacion: observacion || null })))
+    if (errRev) throw errRev
+  }
+  if (hechos.length !== ids.length) {
+    throw new Error(`Se aprobaron ${hechos.length} de ${ids.length} meses: otra persona revisó los demás. Actualiza la bandeja.`)
+  }
+  return hechos
 }
 
 // -------------------------------------------------------
@@ -499,6 +549,41 @@ export async function obtenerBecas(año, colegioId) {
   return data ?? []
 }
 /**
+ * Registrar en efectivo VARIOS meses de un estudiante en una sola operación (todo o nada).
+ * @param {Array<{mes:number, monto:number}>} meses
+ * @returns {Promise<object[]>} filas insertadas (con su id)
+ */
+export async function registrarPagosEfectivo(estudianteId, año, meses, nombrePagador, observacion = '') {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('No hay sesión activa')
+  if (!meses?.length) throw new Error('Seleccione al menos un mes')
+
+  const { data: est, error: errEst } = await supabase
+    .from('estudiantes').select('colegio_id').eq('id', estudianteId).single()
+  if (errEst) throw errEst
+
+  const { data, error } = await supabase
+    .from('pagos_mensualidad')
+    .insert(meses.map(m => ({
+      estudiante_id: estudianteId,
+      tutor_id: null,
+      año,
+      mes: m.mes,
+      monto_bs: m.monto,
+      estado: 'aprobado',
+      // metodo_pago ('efectivo') lo completa solo la base de datos (trigger de la migración 124)
+      nombre_pagador: nombrePagador,
+      registrado_por: user.id,
+      observacion_tutor: observacion || null,
+      colegio_id: est.colegio_id,
+    })))
+    .select()
+
+  if (error) throw error
+  return data ?? []
+}
+
+/**
  * Registrar un pago en efectivo, cargado por secretaria.
  * No requiere cuenta de tutor — queda atado directo al estudiante.
  * Se aprueba de inmediato porque ya se cobró en mano.
@@ -522,6 +607,7 @@ export async function registrarPagoEfectivo(estudianteId, año, mes, montoBs, no
       mes,
       monto_bs: montoBs,
       estado: 'aprobado',
+      // metodo_pago ('efectivo') lo completa solo la base de datos (trigger de la migración 124)
       nombre_pagador: nombrePagador,
       registrado_por: user.id,
       observacion_tutor: observacion || null,

@@ -348,7 +348,7 @@ import { cursosDelGrado } from './tecnica-grado.js'
     const { total, aprobados, reprobados, cfg } = datos
     const pct = total > 0 ? ((aprobados.length / total) * 100).toFixed(0) : 0
     document.getElementById('apr-resumen').innerHTML = `
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;">
         ${[
           ['Total',        total,             '#374151', '#f9fafb', '#e5e7eb'],
           [cfg.lblApr,     aprobados.length,  '#065f46', '#f0fdf4', '#bbf7d0'],

@@ -83,7 +83,7 @@ export async function renderizarPromedioAnual(containerId, estudianteId, materia
   const el = document.getElementById(containerId)
   if (!el) return
 
-  el.innerHTML = `<div style="text-align:center;padding:24px;color:var(--color-text-3);">⏳ Cargando promedio anual...</div>`
+  el.innerHTML = `<div style="text-align:center;padding:24px;color:var(--color-text-3);">Cargando promedio anual...</div>`
 
   const datos = await calcularPromedioAnual(estudianteId, materiaIds)
   const notaMin = Config.notaMinima ?? 51
@@ -100,7 +100,7 @@ export async function renderizarPromedioAnual(containerId, estudianteId, materia
   if (!datos.length) {
     el.innerHTML = `
       <div class="empty-state">
-        <div class="empty-state-icon">📊</div>
+        <div class="empty-state-icon"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
         <div class="empty-state-title">Sin notas para calcular promedio anual</div>
         <div class="empty-state-desc">Se necesitan notas de al menos un trimestre</div>
       </div>`
@@ -109,16 +109,18 @@ export async function renderizarPromedioAnual(containerId, estudianteId, materia
   }
 
   const totalMaterias   = datos.length
+  // Solo se cuenta como reprobada la materia con estado REPROBADO (gestión cerrada); con la gestión abierta están "En curso"
   const aprobadas       = datos.filter(m => m.estado === (Config.etiqAprobado ?? 'APROBADO')).length
   const reprobadas      = datos.filter(m => m.estado === (Config.etiqReprobado ?? 'REPROBADO')).length
-  const enCurso         = totalMaterias - aprobadas - reprobadas   // gestión abierta o trimestres faltantes
-  const svgI = (d, c) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true">${d}</svg>`
-  const IC_OK     = svgI('<polyline points="20 6 9 17 4 12"/>', '#16a34a')
-  const IC_MAL    = svgI('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>', '#dc2626')
-  const IC_CURSO  = svgI('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', '#854d0e')
+  const enCurso         = datos.filter(m => m.estado === 'En curso').length
   const promedioGeneral = notaOficial(datos.reduce((s, m) => s + m.promedio, 0) / totalMaterias)
   const añoCompleto     = datos.every(m => m.completo) && !!Config.bloqueada   // se afirma solo con la gestión cerrada
   const estadoGeneral   = promedioGeneral >= notaMin
+
+  const svg = (d, c) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px;" aria-hidden="true">${d}</svg>`
+  const icoAviso = (c) => svg('<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>', c)
+  const icoOk    = (c) => svg('<polyline points="20 6 9 17 4 12"/>', c)
+  const icoNo    = (c) => svg('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>', c)
 
   const periodos = Config.periodos ?? [
     { numero: 1, nombre: 'Trimestre 1' },
@@ -170,19 +172,16 @@ export async function renderizarPromedioAnual(containerId, estudianteId, materia
       </div>
       <div style="background:${!añoCompleto ? '#fef9c3' : estadoGeneral ? '#d1fae5' : '#fee2e2'};border:1px solid ${!añoCompleto ? '#fde047' : estadoGeneral ? '#6ee7b7' : '#fca5a5'};border-radius:12px;padding:16px;text-align:center;">
         <div style="font-size:11px;font-weight:600;color:${!añoCompleto ? '#854d0e' : estadoGeneral ? '#065f46' : '#991b1b'};text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Estado Anual</div>
-        <div style="font-size:20px;font-weight:800;color:${!añoCompleto ? '#854d0e' : estadoGeneral ? '#065f46' : '#991b1b'};">${!añoCompleto ? IC_CURSO + ' En curso' : estadoGeneral ? IC_OK + ' APRUEBA' : IC_MAL + ' REPRUEBA'}</div>
+        <div style="font-size:20px;font-weight:800;color:${!añoCompleto ? '#854d0e' : estadoGeneral ? '#065f46' : '#991b1b'};">${!añoCompleto ? icoAviso('#854d0e') + 'En curso' : estadoGeneral ? icoOk('#065f46') + 'APRUEBA' : icoNo('#991b1b') + 'REPRUEBA'}</div>
         <div style="font-size:10px;color:${!añoCompleto ? '#854d0e' : estadoGeneral ? '#065f46' : '#991b1b'};">${!añoCompleto ? (datos.every(m => m.completo) ? 'Gestión aún no cerrada' : `Basado en ${datos[0]?.trimestresConNota ?? 1} de 3 trimestres`) : `Mínimo: ${notaMin} pts`}</div>
       </div>
       <div style="background:var(--color-surface);border:1px solid var(--color-border);border-radius:12px;padding:16px;text-align:center;">
         <div style="font-size:11px;font-weight:600;color:var(--color-text-3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Materias</div>
-        ${enCurso === totalMaterias
-          ? `<div style="font-size:22px;font-weight:800;color:#854d0e;">${totalMaterias} ${IC_CURSO}</div>
-             <div style="font-size:11px;color:#854d0e;">en curso</div>`
-          : `<div style="font-size:22px;font-weight:800;color:#065f46;">${aprobadas} ${IC_OK}</div>
-             <div style="font-size:11px;color:${reprobadas > 0 ? '#991b1b' : '#065f46'};">${[
-               reprobadas > 0 ? reprobadas + ' reprobada' + (reprobadas > 1 ? 's' : '') : '',
-               enCurso > 0 ? enCurso + ' en curso' : '',
-             ].filter(Boolean).join(' · ') || 'Todas aprobadas'}</div>`}
+        ${enCurso > 0
+          ? `<div style="font-size:22px;font-weight:800;color:#854d0e;">${enCurso}</div>
+             <div style="font-size:11px;color:#854d0e;">en curso · se definen al cerrar la gestión</div>`
+          : `<div style="font-size:22px;font-weight:800;color:#065f46;">${icoOk('#065f46')}${aprobadas} aprobada${aprobadas === 1 ? '' : 's'}</div>
+             <div style="font-size:11px;color:${reprobadas > 0 ? '#991b1b' : '#065f46'};">${reprobadas > 0 ? reprobadas + ' reprobada' + (reprobadas > 1 ? 's' : '') : 'Todas aprobadas'}</div>`}
       </div>
     </div>
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px;border:1px solid var(--color-border);">

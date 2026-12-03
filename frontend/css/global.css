@@ -2394,3 +2394,60 @@ textarea { resize: vertical; min-height: 80px; }
 }
 @keyframes cf-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cf-pop  { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+/* ============================================================
+   Mi asistencia (panel del estudiante): 4 contadores sin desborde.
+   4 columnas en pantalla ancha, 2 en tablet y celular. El color de cada tarjeta es el de su estado.
+   ============================================================ */
+.asis-est-resumen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin-bottom: 16px; }
+.asis-est-resumen .stat-card { min-width: 0; padding: 14px 12px 14px 16px; }
+.asis-est-resumen .stat-card-label { font-size: 12px; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.asis-est-resumen .stat-card-value { font-size: 28px; }
+@media (max-width: 900px) {
+  .asis-est-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
+@media (max-width: 380px) {
+  .asis-est-resumen .stat-card { padding: 12px 8px 12px 12px; }
+  .asis-est-resumen .stat-card-label { font-size: 11px; letter-spacing: .02em; }
+  .asis-est-resumen .stat-card-value { font-size: 24px; }
+}
+
+/* ============================================================
+   Grillas utilitarias en celular y tablet.
+   Las reglas responsivas de .grid-2/.grid-3/.grid-4 estaban ANTES de su definición base
+   (sección UTILIDADES), así que la base las anulaba y nunca se aplicaban en el celular.
+   ============================================================ */
+@media (max-width: 1024px) {
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+  .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); }
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ============================================================
+   Barra superior en celular (≤ 768 px) cuando a la derecha solo hay
+   botones de ícono o etiquetas (sin selectores): título y botones en
+   una sola fila. Antes, la regla general de ≤ 768 px ponía la zona
+   derecha al 100 % de ancho (bajaba debajo del título), .btn con
+   width:100% estiraba cada ícono a una fila propia y, en ≤ 480 px, la
+   barra pasaba a columna. No afecta al panel del profesor (tiene
+   selectores y su propia grilla).
+   ============================================================ */
+@media (max-width: 768px) {
+  .topbar:not(:has(.topbar-right select)) {
+    flex-wrap: nowrap;
+    flex-direction: row;
+    align-items: center;
+  }
+  .topbar:not(:has(.topbar-right select)) .topbar-left { flex: 1; min-width: 0; }
+  .topbar:not(:has(.topbar-right select)) .topbar-title {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .topbar-right:not(:has(select)) {
+    width: auto;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+  .topbar-right .btn-icon { width: auto; }
+}

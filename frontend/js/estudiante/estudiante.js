@@ -879,10 +879,11 @@ window.cargarAsistenciaEst = async function () {
   if (!data?.length) {
     panel.innerHTML = `
       <div class="empty-state">
-        <div class="empty-state-icon">📅</div>
+        <div class="empty-state-icon"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
         <div class="empty-state-title">Sin registros en ese período</div>
       </div>`
     avisoRango()
+    pintarLicenciasEstudiante(panel, perfil.id)
     return
   }
 
@@ -901,20 +902,20 @@ window.cargarAsistenciaEst = async function () {
   }
 
   panel.innerHTML = `
-    <div class="grid-4" style="margin-bottom:16px;">
-      <div class="stat-card">
+    <div class="asis-est-resumen">
+      <div class="stat-card" style="--stat-color:var(--color-primary);">
         <div class="stat-card-label">Asistencia</div>
         <div class="stat-card-value">${pct}%</div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card" style="--stat-color:var(--color-success);">
         <div class="stat-card-label">Presentes</div>
         <div class="stat-card-value" style="color:var(--color-success);">${resumen.presente}</div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card" style="--stat-color:var(--color-error);">
         <div class="stat-card-label">Faltas</div>
         <div class="stat-card-value" style="color:var(--color-error);">${resumen.falta}</div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card" style="--stat-color:var(--color-warning);">
         <div class="stat-card-label">Retrasos</div>
         <div class="stat-card-value" style="color:var(--color-warning);">${resumen.retraso}</div>
       </div>
@@ -945,6 +946,30 @@ window.cargarAsistenciaEst = async function () {
       </div>
     </div>`
   avisoRango()
+  pintarLicenciasEstudiante(panel, perfil.id)
+}
+
+// Licencias aprobadas del estudiante con su comprobante (migración 128). Si falla (sin red), no muestra nada.
+async function pintarLicenciasEstudiante(panel, estudianteId) {
+  try {
+    const { data, error } = await supabase.from('licencias')
+      .select('id, numero, motivo, fecha_inicio, fecha_fin')
+      .eq('estudiante_id', estudianteId).eq('estado', 'aprobada').not('numero', 'is', null)
+      .order('fecha_inicio', { ascending: false }).limit(20)
+    if (error || !data?.length) return
+    const { botonesDescarga, enlazarDescargas, MOTIVO_TXT } = await import('../licencias/comprobante-licencia.js')
+    const f = (d) => new Date(d + 'T12:00:00').toLocaleDateString('es-BO', { day: '2-digit', month: 'short' })
+    const card = document.createElement('div')
+    card.className = 'card'
+    card.style.marginTop = '16px'
+    card.innerHTML = `<div class="card-title" style="margin-bottom:8px;">Mis licencias aprobadas</div>` + data.map(l => `
+      <div style="padding:10px 0;border-top:1px solid var(--color-border);">
+        <div style="font-size:0.9rem;"><b>${escapeHtml(MOTIVO_TXT[l.motivo] ?? l.motivo)}</b> · ${f(l.fecha_inicio)}${l.fecha_fin !== l.fecha_inicio ? ' al ' + f(l.fecha_fin) : ''} · <span class="text-muted">${escapeHtml(l.numero)}</span></div>
+        ${botonesDescarga(l.id)}
+      </div>`).join('')
+    panel.appendChild(card)
+    enlazarDescargas(card)
+  } catch (_) { /* sin licencias o sin conexión: no se muestra el recuadro */ }
 }
 
 // ─── EVALUAR DOCENTE ─────────────────────────────────────

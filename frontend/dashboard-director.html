@@ -84,6 +84,14 @@
         Comunicados
       </button>
 
+      <button class="nav-item hidden" id="nav-inscripciones" data-section="inscripciones">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="#0e7490" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Inscripciones
+      </button>
+      <button class="nav-item" id="nav-tutores" data-section="tutores">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Tutor/Padre
+      </button>
       <button class="nav-item hidden" id="nav-licencias" data-section="licencias">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="#a16207" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg>
         Licencias
@@ -316,10 +324,10 @@
 
       <!-- SECCIÓN: ASISTENCIAS -->
       <section id="section-asistencias" class="section-content hidden">
-        <div style="display:flex;gap:8px;margin-bottom:16px;">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
           <button type="button" id="asis-tab-resumen" class="btn btn-sm btn-primary" onclick="cambiarTabAsis('resumen')">Resumen por materia</button>
           <button type="button" id="asis-tab-novedades" class="btn btn-sm btn-secondary" onclick="cambiarTabAsis('novedades')">Novedades del día</button>
-          <button type="button" id="asis-tab-porteria" class="btn btn-sm btn-secondary hidden" onclick="cambiarTabAsis('porteria')">🚪 Portería</button>
+          <button type="button" id="asis-tab-porteria" class="btn btn-sm btn-secondary hidden" onclick="cambiarTabAsis('porteria')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17"/><circle cx="15" cy="12" r="1"/></svg>Portería</button>
         </div>
 
         <div id="asis-panel-resumen">
@@ -481,6 +489,31 @@
       </section>
 
       <!-- SECCIÓN: CONFIGURACIÓN -->
+      <!-- SECCIÓN: INSCRIPCIONES (js/inscripciones/inscripciones.js · migración 129) -->
+      <section id="section-inscripciones" class="section-content hidden">
+        <div id="inscripciones-cont"></div>
+      </section>
+
+      <!-- SECCIÓN: TUTORES (js/secretaria/tutores.js · migración 131) — solo consulta, sin cobro -->
+      <section id="section-tutores" class="section-content hidden">
+        <div class="filtros-row">
+          <input type="text" id="tutores-buscar" placeholder="Buscar por estudiante o padre..." oninput="filtrarTutores(this.value)" style="flex:1;min-width:200px;" autocomplete="off">
+          <select id="tutores-filtro-nivel" onchange="filtrarPorNivelTutores(this.value)">
+            <option value="">Todos los niveles</option>
+          </select>
+          <select id="tutores-filtro-curso" onchange="filtrarPorCursoTutores(this.value)">
+            <option value="">Todos los cursos</option>
+          </select>
+          <select onchange="cambiarOrdenTutores(this.value)">
+            <option value="apellido">Ordenar por apellido</option>
+            <option value="fecha">Ordenar por fecha de registro</option>
+          </select>
+        </div>
+        <div id="tutores-container">
+          <div class="empty-state"><p>Cargando...</p></div>
+        </div>
+      </section>
+
       <!-- SECCIÓN: LICENCIAS (js/licencias/bandeja-licencias.js) -->
       <section id="section-licencias" class="section-content hidden">
         <div id="licencias-cont"></div>
@@ -496,22 +529,13 @@
           <button class="btn btn-secondary config-tab" data-tab="preguntas-docente">Eval. Docente</button>
           <button class="btn btn-secondary config-tab" data-tab="personal">Personal administrativo</button>
           <button class="btn btn-secondary config-tab" data-tab="porteria">🚪 Portería QR</button>
+          <button class="btn btn-secondary config-tab" data-tab="recibos" id="tab-config-recibos">Recibos y caja</button>
         </div>
         <div id="config-contenido"></div>
       </section>
     </div>
     <!-- SECCIÓN: PAGOS -->
       <section id="section-pagos" class="section-content hidden">
-
-        <!-- Comprobantes enviados por los padres (misma bandeja que la secretaría) -->
-        <div class="card" style="margin-bottom:24px;">
-          <div class="card-header">
-            <h2 class="card-title">Comprobantes de pago</h2>
-          </div>
-          <div class="card-body">
-            <div id="director-bandeja-comprobantes">Cargando...</div>
-          </div>
-        </div>
 
         <!-- Resumen general -->
         <div class="card" style="margin-bottom:24px;">
@@ -560,6 +584,20 @@
           <div class="card-body">
             <div id="pagos-morosos">Cargando...</div>
           </div>
+        </div>
+
+        <!-- Recibos emitidos, cierres de caja y conciliación (migraciones 124 y 125; se muestran si el director activó los recibos) -->
+        <div class="card hidden" id="card-conciliacion" style="margin-bottom:24px;">
+          <div class="card-header"><h2 class="card-title">Conciliación con el banco</h2></div>
+          <div class="card-body"><div id="pagos-conciliacion-resumen">Cargando...</div></div>
+        </div>
+        <div class="card hidden" id="card-recibos" style="margin-bottom:24px;">
+          <div class="card-header"><h2 class="card-title">Recibos emitidos</h2></div>
+          <div class="card-body"><div id="pagos-recibos-lista"></div></div>
+        </div>
+        <div class="card hidden" id="card-cierres" style="margin-bottom:24px;">
+          <div class="card-header"><h2 class="card-title">Cierres de caja</h2></div>
+          <div class="card-body"><div id="pagos-cierres-lista"></div></div>
         </div>
 
         <!-- Becas -->
@@ -869,6 +907,18 @@
 
 <script type="module" src="/js/admin/director.js"></script>
 <script type="module" src="/js/licencias/bandeja-licencias.js"></script>
+<script type="module" src="/js/inscripciones/inscripciones.js"></script>
+<script type="module">
+// Tutores (migración 131): misma pantalla que secretaría, sin el botón de cobro
+import { supabase } from '/js/config/supabase-config.js'
+import { cargarListaTutores } from '/js/secretaria/tutores.js'
+document.getElementById('nav-tutores')?.addEventListener('click', async () => {
+  setTimeout(() => { const t = document.getElementById('topbar-title'); if (t) t.textContent = 'Tutores / Padres de familia' }, 0)
+  const { data: { user } } = await supabase.auth.getUser(); if (!user) return
+  const { data: perfil } = await supabase.from('usuarios').select('id, rol, colegio_id').eq('id', user.id).single()
+  if (perfil) cargarListaTutores(perfil)
+})
+</script>
 <script type="module" src="/js/utils/tour.js"></script>
 <script>
 (function(){if(localStorage.getItem('theme')==='dark'){document.documentElement.classList.add('dark');const ic=document.getElementById('theme-icon');if(ic)ic.textContent='☀️';}})();

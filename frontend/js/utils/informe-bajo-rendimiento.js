@@ -448,7 +448,7 @@ import { cursosDelGrado } from './tecnica-grado.js'
     const pct = total > 0 ? ((enRiesgo.length / total) * 100).toFixed(0) : 0
     document.getElementById('ibr-badge-riesgo').textContent = `${enRiesgo.length} en riesgo`
     document.getElementById('ibr-resumen').innerHTML = `
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:12px;">
         ${[
           ['Total',      total,            '#374151', '#f9fafb', '#e5e7eb'],
           ['Sin riesgo', aprobados.length, '#065f46', '#f0fdf4', '#bbf7d0'],

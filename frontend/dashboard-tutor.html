@@ -379,6 +379,16 @@
                 <span class="total-pagar-valor" id="total-pagar">0.00 Bs</span>
             </div>
 
+            <!-- Cómo pagó (alimenta recibos, cierre de caja y conciliación) -->
+            <div class="form-group">
+                <label>¿Cómo realizó el pago? *</label>
+                <select id="pago-metodo">
+                    <option value="">Seleccione...</option>
+                    <option value="qr">QR (desde la banca móvil)</option>
+                    <option value="transferencia">Transferencia o depósito en el banco</option>
+                </select>
+            </div>
+
             <!-- Número de transacción -->
             <div class="form-group">
                 <label>Número de transacción / comprobante *</label>
@@ -508,6 +518,7 @@ import {
 } from '/js/pagos/pagos.js'
 import { supabase } from '/js/config/supabase-config.js'
 import { toast, mostrarLoader, ocultarLoader, confirmar } from '/js/utils/ui.js'
+import { escapeHtml as esc } from '/js/utils/sanitize.js'
 import { montarIngreso } from '/js/porteria/calendario-ingreso.js'
 import { montarNotas } from '/js/tutor/notas-hijo.js'
 import { asegurarCarnet, montarEstadoCarnet, montarLicenciasTutor, avisoRechazoTutor } from '/js/licencias/tutor-licencias.js'
@@ -731,7 +742,7 @@ function renderListaHijosPago() {
           </div>
           ${mesesPendientes.length
             ? mesesCheckboxes
-            : `<p style="font-size:0.8rem;color:#10b981;margin:0;">✓ Al día — sin meses pendientes</p>`
+            : `<p style="font-size:0.8rem;color:#10b981;margin:0;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;"><polyline points="20 6 9 17 4 12"/></svg> Al día — sin meses pendientes</p>`
           }
         </div>
       </div>`
@@ -766,6 +777,7 @@ window.previsualizarComprobante = function(input) {
 // ── Enviar pago ──
 window.enviarPago = async function() {
   const transaccion     = document.getElementById('pago-transaccion').value.trim()
+  const metodoPago      = document.getElementById('pago-metodo').value
   const montoDeclarado  = parseFloat(document.getElementById('pago-monto-declarado').value)
   const obs             = document.getElementById('pago-observacion').value.trim()
 
@@ -781,6 +793,7 @@ window.enviarPago = async function() {
   })
 
   if (!seleccion.length)     { toast('Selecciona al menos un mes a pagar', 'warning'); return }
+  if (!metodoPago)           { toast('Indica cómo realizaste el pago (QR o transferencia)', 'warning'); return }
   if (!transaccion)          { toast('Ingresa el número de transacción', 'warning'); return }
   if (!montoDeclarado || montoDeclarado <= 0) { toast('Ingresa el monto depositado', 'warning'); return }
 
@@ -808,12 +821,13 @@ window.enviarPago = async function() {
     }
 
     mostrarLoader('Registrando pago...')
-    await registrarPagos(seleccion, comprobanteUrl, comprobanteNombre, obs, transaccion, montoDeclarado)
+    await registrarPagos(seleccion, comprobanteUrl, comprobanteNombre, obs, transaccion, montoDeclarado, metodoPago)
 
     toast('Pago enviado correctamente. La secretaria lo revisará pronto.', 'success', 5000)
 
     // Limpiar formulario
     document.getElementById('pago-transaccion').value = ''
+    document.getElementById('pago-metodo').value = ''
     document.getElementById('pago-monto-declarado').value = ''
     document.getElementById('pago-observacion').value = ''
     document.getElementById('comprobante-input').value = ''
@@ -839,13 +853,16 @@ window.cargarHistorial = async function() {
   const hijoFiltro = document.getElementById('hist-hijo').value
   const mesFiltro  = document.getElementById('hist-mes').value
 
+  // Historial de cada HIJO (no solo lo que subió este padre): los dos tutores vinculados ven lo mismo,
+  // incluido lo cobrado en efectivo en el colegio. La RLS (pagos_select_tutor) limita a sus hijos vinculados.
+  // No se pide el comprobante: la imagen de un pago solo la ve quien la subió y el colegio.
   let query = supabase
     .from('pagos_mensualidad')
-    .select(`id, año, mes, monto_bs, estado, comprobante_url, created_at,
+    .select(`id, año, mes, monto_bs, estado, metodo_pago, nombre_pagador, tutor_id, created_at,
              estudiantes!inner(usuarios!inner(nombre_completo))`)
-    .eq('tutor_id', perfil.id)
     .order('año', { ascending: false })
     .order('mes', { ascending: false })
+    .order('created_at', { ascending: false })
 
   if (hijoFiltro) query = query.eq('estudiante_id', hijoFiltro)
   if (mesFiltro)  query = query.eq('mes', parseInt(mesFiltro))
@@ -866,10 +883,26 @@ window.cargarHistorial = async function() {
         <div>
           <div style="font-weight:600;font-size:0.875rem;">${p.estudiantes.usuarios.nombre_completo}</div>
           <div style="font-size:0.78rem;color:var(--color-text-secondary);">${MESES_LABELS[p.mes]} ${p.año} · ${formatBs(p.monto_bs)}</div>
+          <div style="font-size:0.75rem;color:var(--color-text-secondary);margin-top:2px;">${esc(origenPago(p))}</div>
         </div>
         <span class="badge-estado badge-${p.estado}">${estado.label}</span>
       </div>`
   }).join('')
+}
+
+// Cómo y quién pagó: "Efectivo en el colegio · pagó Justina" o "QR · enviado por ti"
+function origenPago(p) {
+  const limpio = (t) => String(t ?? '').trim().replace(/\s+/g, ' ')
+  const metodo = { efectivo: 'Efectivo', transferencia: 'Transferencia', qr: 'QR' }[p.metodo_pago]
+  const partes = []
+  if (!p.tutor_id) {
+    partes.push('Efectivo en el colegio')
+    if (p.nombre_pagador) partes.push('pagó ' + limpio(p.nombre_pagador))
+  } else {
+    partes.push(metodo ?? 'Pago en línea')
+    partes.push(p.tutor_id === perfil.id ? 'enviado por ti' : 'enviado por el otro tutor vinculado')
+  }
+  return partes.join(' · ')
 }
 
 // ── Poblar select de hijos en historial ──
@@ -905,7 +938,7 @@ window.buscarCarnet = async function() {
     estudianteEncontrado = resultado
     div.className = 'resultado-carnet encontrado'
     div.innerHTML = `
-      <p style="font-weight:600;margin:0 0 8px;color:#065f46;">✓ Estudiante encontrado</p>
+      <p style="font-weight:600;margin:0 0 8px;color:#065f46;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;"><polyline points="20 6 9 17 4 12"/></svg> Estudiante encontrado</p>
       <div style="font-size:0.875rem;">
         <div><strong>${resultado.nombre}</strong></div>
         <div style="color:var(--color-text-secondary);">${resultado.curso} · Carnet: ${resultado.carnet}</div>
@@ -970,7 +1003,7 @@ function renderVinculados() {
       </div>
       ${h.activo === false
         ? `<span style="margin-left:auto;" class="badge badge-error">Inactivo en ${h.colegioNombre}</span>`
-        : `<span style="margin-left:auto;" class="badge badge-success">✓ Vinculado</span>`}
+        : `<span style="margin-left:auto;" class="badge badge-success"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;"><polyline points="20 6 9 17 4 12"/></svg> Vinculado</span>`}
     </div>
   `).join('')
 }

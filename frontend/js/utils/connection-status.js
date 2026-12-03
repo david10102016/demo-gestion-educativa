@@ -12,6 +12,7 @@ let _badgeEl = null
 let _initialized = false
 let _lento = false          // hay peticiones al servidor esperando demasiado (señal débil)
 let _copia = false          // sin red se mostró al menos una copia guardada
+let _silencioLento = false  // la pantalla tiene su propio indicador (escáner del regente): no mostrar "Conexión lenta"
 
 function _crearBadge() {
   if (_badgeEl) return _badgeEl
@@ -40,7 +41,7 @@ function _actualizarBadge() {
     el.style.background = '#7c2d12'
     if (texto) texto.textContent = _copia ? 'Sin conexión — mostrando datos guardados' : 'Sin conexión a internet'
     el.style.display = 'flex'
-  } else if (_lento) {
+  } else if (_lento && !_silencioLento) {
     el.style.background = '#92400e'
     if (texto) texto.textContent = 'Conexión lenta — esperando respuesta del servidor…'
     el.style.display = 'flex'
@@ -64,6 +65,13 @@ export function avisarConexionLenta(lento) {
   if (!document.body) return
   initConnectionStatus()
   _actualizarBadge()
+}
+
+// Pantallas con indicador propio (escáner de portería): ocultar el aviso de conexión lenta.
+// "Sin conexión" se sigue mostrando.
+export function silenciarAvisoLento(si = true) {
+  _silencioLento = !!si
+  if (document.body) _actualizarBadge()
 }
 
 export function initConnectionStatus() {

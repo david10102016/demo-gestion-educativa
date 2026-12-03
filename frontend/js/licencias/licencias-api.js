@@ -18,6 +18,7 @@ export const ESTADOS = {
   aprobada:  { txt: 'Aprobada',  badge: 'badge-success' },
   rechazada: { txt: 'Rechazada', badge: 'badge-error' },
   cancelada: { txt: 'Cancelada', badge: 'badge-neutral' },
+  anulada:   { txt: 'Anulada',   badge: 'badge-error' },
 }
 export const PARENTESCOS = {
   padre: 'Padre', madre: 'Madre', tutor_legal: 'Tutor legal',
@@ -127,7 +128,9 @@ export async function registrarCarnet(parentesco, rutaAnverso, rutaReverso) {
 export async function misLicencias() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return []
-  const { data, error } = await supabase.from('licencias').select('*').eq('tutor_id', user.id).order('created_at', { ascending: false }).limit(60)
+  // Las propias (cualquier estado) y, desde la migración 128, las aprobadas o anuladas de sus hijos vinculados
+  // aunque las haya pedido el otro tutor o se hayan registrado en ventanilla (lo filtra la base con RLS)
+  const { data, error } = await supabase.from('licencias').select('*').order('created_at', { ascending: false }).limit(60)
   if (error) throw err(error)
   return data ?? []
 }

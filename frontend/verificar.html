@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Verificar recibo — Gestión Educativa</title>
+  <style>
+    :root { --fondo:#f1f5f9; --tarjeta:#ffffff; --texto:#0f172a; color-scheme: light; }
+    @media (prefers-color-scheme: dark) { :root { --fondo:#0b1220; --tarjeta:#111b2e; --texto:#e5e7eb; color-scheme: dark; } }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--fondo); color:var(--texto); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    main { max-width: 480px; margin: 0 auto; padding: 24px 16px 40px; }
+    .tarjeta { background:var(--tarjeta); border-radius:18px; padding:18px; box-shadow:0 4px 18px rgba(0,0,0,.08); }
+    h1 { font-size:1.05rem; text-align:center; margin:0 0 14px; opacity:.85; }
+    .pie { text-align:center; font-size:.78rem; opacity:.65; margin-top:14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Verificación de recibo de pago</h1>
+    <div class="tarjeta" id="resultado"><p style="text-align:center;">Verificando…</p></div>
+    <p class="pie">Comprobante interno del colegio, no es una factura.<br>Compare el monto y la fecha con el papel que tiene en la mano.</p>
+  </main>
+  <script type="module" src="/js/pagos/verificar-publico.js"></script>
+</body>
+</html>

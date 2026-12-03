@@ -478,7 +478,7 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
     }).join('')
 
     document.getElementById('junta-sec-resumen').innerHTML = `
-      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px;">
         ${_card('Total Estudiantes',  totalEstudiantesUnicos,              '#1e3a8a', '👥')}
         ${_card(_abierto ? 'Sobre la mínima' : 'Aprobados', totalEstudiantesUnicos-idsRep.size,  '#065f46', '✅')}
         ${_card(_lblRep(),            idsRep.size,                         '#991b1b', '❌')}
@@ -767,7 +767,7 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
           <div style="display:flex;justify-content:center;margin-bottom:8px;">${medal}</div>
           <div style="color:#C9A84C;font-size:8px;font-family:Arial,sans-serif;letter-spacing:2.5px;font-weight:700;margin-bottom:4px;">UNIDAD EDUCATIVA</div>
           <div style="color:#fff;font-size:20px;font-weight:800;letter-spacing:4px;font-family:Georgia,serif;margin-bottom:6px;">"${escapeHtml(nombreColegio)}"</div>
-          <div style="color:#C9A84C;font-size:7.5px;font-family:Arial,sans-serif;letter-spacing:1.5px;">WARNES – SANTA CRUZ – BOLIVIA · GESTIÓN ${año}</div>
+          <div style="color:#C9A84C;font-size:7.5px;font-family:Arial,sans-serif;letter-spacing:1.5px;">${escapeHtml((ubicacion || 'Bolivia').toUpperCase())} · GESTIÓN ${año}</div>
         </div>
 
         <div style="height:4px;background:linear-gradient(90deg,#7a5c0a,#C9A84C,#F0D080,#C9A84C,#7a5c0a);"></div>

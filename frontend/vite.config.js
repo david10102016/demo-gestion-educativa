@@ -53,6 +53,7 @@ export default defineConfig(({ mode }) => ({
         tutor:            'dashboard-tutor.html',
         secretaria:       'dashboard-secretaria.html',
         superadmin:       'dashboard-superadmin.html',
+        verificar:        'verificar.html',
       }
     }
   },

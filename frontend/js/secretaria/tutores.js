@@ -1,10 +1,14 @@
 // js/secretaria/tutores.js
-// Lista de estudiantes agrupada por Nivel > Curso, mostrando el padre/tutor
-// vinculado (si existe), buscador, y registro de pago en efectivo.
+// Pantalla Tutores (secretaría y director). Dos vistas:
+//   Por estudiante: agrupada por Nivel > Curso, con el padre/tutor vinculado y su carnet, meses pagados y
+//                   registro de pago en efectivo (el botón solo aparece si la página tiene la ventana de pago: secretaría).
+//   Por tutor: una fila por tutor con carnet, teléfono y todos sus hijos con su curso (migración 131, lista_tutores_colegio).
 import { supabase } from '../config/supabase-config.js'
 import { toast, mostrarLoader, ocultarLoader } from '../utils/ui.js'
 import { ConfigPagos, cargarConfigPagos, formatBs, resumenPagosEstudiante, MESES_LABELS } from '../config/config-pagos.js'
-import { registrarPagoEfectivo } from '../pagos/pagos.js'
+import { registrarPagosEfectivo } from '../pagos/pagos.js'
+import { recibosEstanActivos } from '../pagos/recibos.js'
+import { ofrecerRecibo } from '../pagos/recibos-secretaria-ui.js'
 import { escapeHtml } from '../utils/sanitize.js'
 
 let _perfil = null
@@ -13,6 +17,12 @@ let _ordenActual = 'apellido' // 'apellido' | 'fecha'
 let _filtroNivel = ''
 let _filtroCurso = ''
 let _textoBusqueda = ''
+let _qCarnet = ''
+let _vista = 'estudiante'  // 'estudiante' | 'tutor'
+let _tutores = []          // lista_tutores_colegio(): [{ tutor_id, nombre, carnet, telefono, hijos: [] }]
+const PARENTESCO_TXT = { padre: 'Padre', madre: 'Madre', tutor_legal: 'Tutor legal' }
+const textoParentesco = (p) => PARENTESCO_TXT[p] ?? (p ? String(p).charAt(0).toUpperCase() + String(p).slice(1).replace(/_/g, ' ') : '')
+const puedeCobrar = () => !!document.getElementById('modal-pago-efectivo')
 
 // ── Consultas grandes ──
 const TAM_PAGINA = 1000   // tope de filas por consulta del servidor
@@ -30,14 +40,30 @@ async function traerPorPaginas(crearConsulta) {
   return filas
 }
 
-// Ejecuta la consulta en bloques de ids y junta los resultados.
-async function traerPorBloquesDeIds(ids, crearConsulta) {
+// Igual que traerPorPaginas, pero pide las primeras páginas a la vez (con ~1000 estudiantes
+// la 2.ª página ya no espera a la 1.ª). Si todas vienen llenas, sigue de a una.
+async function traerPorPaginasEnParalelo(crearConsulta, paralelas = 2) {
+  const pedir = (n) => crearConsulta().range(n * TAM_PAGINA, (n + 1) * TAM_PAGINA - 1)
+  const res = await Promise.all(Array.from({ length: paralelas }, (_, n) => pedir(n)))
   const filas = []
-  for (let i = 0; i < ids.length; i += TAM_BLOQUE_IDS) {
-    const bloque = ids.slice(i, i + TAM_BLOQUE_IDS)
-    filas.push(...await traerPorPaginas(() => crearConsulta(bloque).order('id')))
+  for (const { data, error } of res) { if (error) throw error; filas.push(...(data ?? [])) }
+  if (res.every(x => (x.data ?? []).length === TAM_PAGINA)) {
+    for (let n = paralelas; ; n++) {
+      const { data, error } = await pedir(n)
+      if (error) throw error
+      filas.push(...(data ?? []))
+      if (!data || data.length < TAM_PAGINA) break
+    }
   }
   return filas
+}
+
+// Ejecuta la consulta en bloques de ids, todos a la vez (antes uno tras otro), y junta los resultados.
+async function traerPorBloquesDeIds(ids, crearConsulta) {
+  const bloques = []
+  for (let i = 0; i < ids.length; i += TAM_BLOQUE_IDS) bloques.push(ids.slice(i, i + TAM_BLOQUE_IDS))
+  const partes = await Promise.all(bloques.map(b => traerPorPaginas(() => crearConsulta(b).order('id'))))
+  return partes.flat()
 }
 
 // ── Punto de entrada ──
@@ -45,14 +71,19 @@ export async function cargarListaTutores(perfil) {
   _perfil = perfil
   const cont = document.getElementById('tutores-container')
   if (cont) cont.innerHTML = '<div class="empty-state"><p>Cargando...</p></div>'
+  asegurarEstilosNivel()
+  asegurarSelectorVista()
 
   try {
     const año = new Date().getFullYear()
-    await cargarConfigPagos(año)
+    // Configuración de pagos, lista de tutores y estudiantes se piden a la vez.
+    const pConfig = cargarConfigPagos(año).catch(e => console.warn('Config de pagos no disponible', e))
+    // 0. Tutores con carnet e hijos (una fila por tutor). Solo director y secretaría.
+    const pTutores = supabase.rpc('lista_tutores_colegio')
 
     // 1. Estudiantes del colegio, con su curso y sus pagos del año.
     //    Por páginas de 1000: el servidor no devuelve más de 1000 filas por consulta.
-    const estudiantes = await traerPorPaginas(() => supabase
+    const pEstudiantes = traerPorPaginasEnParalelo(() => supabase
       .from('estudiantes')
       .select(`
         id, carnet, created_at,
@@ -63,13 +94,19 @@ export async function cargarListaTutores(perfil) {
       .eq('colegio_id', perfil.colegio_id)
       .order('id'))
 
-    // 2. Vínculos activos tutor-estudiante de este colegio (ids en bloques)
-    const idsEstudiantes = estudiantes.map(e => e.id)
-    const vinculos = await traerPorBloquesDeIds(idsEstudiantes, (ids) => supabase
+    // 2. Vínculos activos tutor-estudiante del colegio en una sola consulta, a la vez que lo anterior
+    //    (antes esperaba los ids de los estudiantes y salía en bloques de 150).
+    const pVinculos = traerPorPaginasEnParalelo(() => supabase
       .from('tutor_estudiante')
-      .select('estudiante_id, tutor_id')
-      .in('estudiante_id', ids)
-      .eq('activo', true))
+      .select('estudiante_id, tutor_id, estudiantes!inner(colegio_id)')
+      .eq('estudiantes.colegio_id', perfil.colegio_id)
+      .eq('activo', true)
+      .order('estudiante_id').order('tutor_id'))
+
+    const [, { data: tl, error: et }, estudiantes, vinculos] = await Promise.all([pConfig, pTutores, pEstudiantes, pVinculos])
+    if (et) throw et
+    _tutores = tl ?? []
+    const carnetPorTutor = new Map(_tutores.map(t => [t.tutor_id, t.carnet]))
 
     // 3. Datos del padre para cada tutor_id encontrado (ids en bloques)
     const idsTutores = [...new Set(vinculos.map(v => v.tutor_id))]
@@ -86,7 +123,7 @@ export async function cargarListaTutores(perfil) {
       if (!padre) return
       if (!padresPorEstudiante.has(v.estudiante_id)) padresPorEstudiante.set(v.estudiante_id, [])
       const lista = padresPorEstudiante.get(v.estudiante_id)
-      if (!lista.some(p => p.id === padre.id)) lista.push(padre)
+      if (!lista.some(p => p.id === padre.id)) lista.push({ ...padre, carnet: carnetPorTutor.get(padre.id) ?? null })
     })
 
     _listaCompleta = (estudiantes ?? []).map(e => ({
@@ -154,17 +191,20 @@ export function filtrarPorCursoTutores(curso) {
 // ── Búsqueda libre (ignora los selectores, busca en todo el colegio) ──
 export function filtrarTutores(query) {
   _textoBusqueda = (query ?? '').trim().toLowerCase()
+  // Para carnets: sin espacios y sin la sigla del departamento (1236548 SC → 1236548)
+  _qCarnet = _textoBusqueda.replace(/\s+/g, '').replace(/^([0-9]{5,10})-?(lp|sc|cb|or|pt|ch|tj|be|pd)$/, '$1')
   aplicarFiltrosTutores()
 }
 
 function aplicarFiltrosTutores() {
+  if (_vista === 'tutor') return renderPorTutor()
   let filtrada = _listaCompleta
 
   if (_textoBusqueda) {
     filtrada = filtrada.filter(item =>
       item.estudiante.nombre.toLowerCase().includes(_textoBusqueda) ||
-      item.estudiante.carnet?.toLowerCase().includes(_textoBusqueda) ||
-      item.padres.some(p => p.nombre_completo?.toLowerCase().includes(_textoBusqueda))
+      item.estudiante.carnet?.toLowerCase().includes(_qCarnet) ||
+      item.padres.some(p => p.nombre_completo?.toLowerCase().includes(_textoBusqueda) || (p.carnet && String(p.carnet).toLowerCase().includes(_qCarnet)))
     )
   } else {
     if (_filtroNivel) filtrada = filtrada.filter(i => i.curso?.nivel === _filtroNivel)
@@ -177,7 +217,7 @@ function aplicarFiltrosTutores() {
 // ── Cambiar orden ──
 export function cambiarOrdenTutores(orden) {
   _ordenActual = orden
-  renderLista(_listaCompleta)
+  aplicarFiltrosTutores()
 }
 
 // ── Puntitos de meses pagados (automático, no clickeable) ──
@@ -269,19 +309,19 @@ function renderLista(lista) {
             </div>
             <div class="tutor-card-padre ${tienePadre ? '' : 'sin-vincular'}">
               ${tienePadre
-                ? `${item.padres.length > 1 ? 'Padres/Tutores' : 'Padre/Tutor'}:` + item.padres.map(p =>
-                    `<div style="margin-top:2px;"><strong>${escapeHtml(p.nombre_completo)}</strong><br><span class="tutor-card-email">${escapeHtml(p.email)}</span></div>`
+                ? `${item.padres.length > 1 ? 'Tutores/Padres' : 'Tutor/Padre'}:` + item.padres.map(p =>
+                    `<div style="margin-top:2px;"><strong>${escapeHtml(p.nombre_completo)}</strong><br><span class="tutor-card-email">Carnet: ${escapeHtml(p.carnet ?? 'sin registrar')}</span><br><span class="tutor-card-email">${escapeHtml(p.email)}</span></div>`
                   ).join('')
-                : 'Sin padre vinculado'}
+                : 'Sin tutor/padre vinculado'}
             </div>
             ${renderPuntosMeses(item)}
-            <button class="btn btn-secondary btn-sm"
+            ${puedeCobrar() ? `<button class="btn btn-secondary btn-sm"
               data-estudiante-id="${escapeHtml(item.estudiante.id)}"
               data-estudiante-nombre="${escapeHtml(item.estudiante.nombre)}"
               data-nivel="${escapeHtml(item.curso?.nivel ?? '')}"
               onclick="window.abrirModalPagoEfectivo(this.dataset.estudianteId, this.dataset.estudianteNombre, this.dataset.nivel)">
               Registrar pago
-            </button>
+            </button>` : ''}
           </div>`
       })
       html += `</div></div>`
@@ -290,6 +330,65 @@ function renderLista(lista) {
   }
 
   cont.innerHTML = html
+}
+
+// ── Selector de vista (Por estudiante / Por tutor) ──
+function asegurarSelectorVista() {
+  if (document.getElementById('tutores-vista')) return
+  const cont = document.getElementById('tutores-container')
+  const fila = cont?.parentElement?.querySelector('.filtros-row')
+  if (!fila) return
+  const div = document.createElement('div')
+  div.id = 'tutores-vista'
+  div.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;'
+  div.innerHTML = `<button type="button" class="btn btn-sm btn-primary" data-vista="estudiante">Por estudiante</button>
+    <button type="button" class="btn btn-sm btn-secondary" data-vista="tutor">Por tutor</button>`
+  fila.before(div)
+  const buscar0 = document.getElementById('tutores-buscar')
+  if (buscar0) buscar0.placeholder = 'Buscar por estudiante o tutor/padre...'
+  div.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => {
+    _vista = b.dataset.vista
+    div.querySelectorAll('[data-vista]').forEach(x => x.className = 'btn btn-sm ' + (x === b ? 'btn-primary' : 'btn-secondary'))
+    const buscar = document.getElementById('tutores-buscar')
+    if (buscar) buscar.placeholder = _vista === 'tutor' ? 'Buscar por tutor, carnet del tutor o estudiante...' : 'Buscar por estudiante o tutor/padre...'
+    aplicarFiltrosTutores()
+  })
+}
+
+// ── Vista Por tutor: una fila por tutor con todos sus hijos ──
+function renderPorTutor() {
+  const cont = document.getElementById('tutores-container')
+  if (!cont) return
+  const q = _textoBusqueda
+  let lista = _tutores
+  if (q) {
+    lista = lista.filter(t => String(t.nombre ?? '').toLowerCase().includes(q) || (t.carnet && String(t.carnet).toLowerCase().includes(_qCarnet)) ||
+      t.hijos.some(h => String(h.nombre ?? '').toLowerCase().includes(q)))
+  } else {
+    if (_filtroNivel) lista = lista.filter(t => t.hijos.some(h => h.nivel === _filtroNivel))
+    if (_filtroCurso) lista = lista.filter(t => t.hijos.some(h => h.curso === _filtroCurso))
+  }
+  lista = [...lista].sort((a, b) => String(a.nombre ?? '').localeCompare(String(b.nombre ?? ''), 'es'))
+
+  const varios = _tutores.filter(t => new Set(t.hijos.map(h => h.curso_id)).size > 1).length
+  const sinCarnet = _tutores.filter(t => !t.carnet).length
+  const tarjeta = (titulo, valor) => `<div class="stat-card"><div class="stat-card-label">${titulo}</div><div class="stat-card-value" style="font-size:24px;">${valor}</div></div>`
+  const resumen = `<div class="grid-3" style="margin-bottom:16px;">${tarjeta('Tutores con hijos vinculados', _tutores.length)}${tarjeta('Con hijos en varios cursos', varios)}${tarjeta('Sin carnet registrado', sinCarnet)}</div>`
+
+  if (!lista.length) {
+    cont.innerHTML = resumen + '<div class="empty-state"><p>No se encontraron tutores.</p></div>'
+    return
+  }
+  const filas = lista.map(t => `<tr>
+      <td><strong>${escapeHtml(t.nombre ?? '')}</strong><br><span style="font-size:0.8rem;color:var(--color-text-secondary);">${escapeHtml(t.email ?? '')}</span></td>
+      <td>${t.carnet ? escapeHtml(t.carnet) : '<span style="color:#b45309;font-weight:600;">Sin registrar</span>'}</td>
+      <td>${escapeHtml(t.telefono ?? '—')}</td>
+      <td>${t.hijos.map(h => `<div style="padding:2px 0;"><strong>${escapeHtml(h.nombre ?? '')}</strong> · ${escapeHtml(h.curso ?? 'Sin curso')} <span style="color:var(--color-text-secondary);">(${escapeHtml(textoParentesco(h.parentesco))})</span></div>`).join('')}</td>
+    </tr>`).join('')
+  cont.innerHTML = resumen + `<div class="card" style="padding:0;"><div class="table-wrapper"><table>
+    <thead><tr><th>Tutor</th><th>Carnet</th><th>Teléfono</th><th>Hijos vinculados (curso)</th></tr></thead>
+    <tbody>${filas}</tbody></table></div></div>
+    <p style="font-size:0.8rem;color:var(--color-text-3);margin-top:8px;">Mostrando ${lista.length} de ${_tutores.length} tutores. Si filtra por nivel o curso, aparece el tutor que tiene al menos un hijo ahí, con todos sus hijos.</p>`
 }
 
 // ── Orden de niveles y cursos ──
@@ -321,6 +420,8 @@ function asegurarEstilosNivel() {
     .tutores-nivel-flecha { transition:transform 0.15s; color:var(--color-text-3); }
     .tutores-nivel.nivel-colapsado .tutores-nivel-flecha { transform:rotate(-90deg); }
     .tutores-nivel.nivel-colapsado .tutores-nivel-cursos { display:none; }
+    #section-tutores .filtros-row { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px; align-items:center; }
+    #section-tutores .filtros-row select, #section-tutores .filtros-row input { width:auto; padding:8px 12px; border-radius:10px; border:1px solid var(--color-border); background:var(--color-surface); color:var(--color-text-primary); font-size:0.875rem; }
   `
   document.head.appendChild(st)
 }
@@ -347,10 +448,20 @@ export async function abrirModalPagoEfectivo(estudianteId, estudianteNombre, niv
 
   _pagoEfectivoActual = { estudianteId, estudianteNombre, nivel }
 
-  const selectMes = document.getElementById('pago-efectivo-mes')
-  selectMes.innerHTML = meses.map(m =>
-    `<option value="${m}">${ConfigPagos.labelMes(m)} — ${formatBs(ConfigPagos.monto(nivel, m))}</option>`
-  ).join('')
+  // Varios meses a la vez: un solo registro y, si hay recibos, un solo recibo
+  const lista = document.getElementById('pago-efectivo-meses')
+  lista.innerHTML = meses.map((m, i) => `
+    <label style="display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer;">
+      <input type="checkbox" name="pe-mes" value="${m}" ${i === 0 ? 'checked' : ''}>
+      <span style="flex:1;">${ConfigPagos.labelMes(m)}</span><span>${formatBs(ConfigPagos.monto(nivel, m))}</span>
+    </label>`).join('')
+  const total = () => {
+    const sel = [...lista.querySelectorAll('input[name="pe-mes"]:checked')].map(i => Number(i.value))
+    document.getElementById('pago-efectivo-total').textContent =
+      `${sel.length} ${sel.length === 1 ? 'mes' : 'meses'} · ${formatBs(sel.reduce((t, m) => t + ConfigPagos.monto(nivel, m), 0))}`
+  }
+  lista.querySelectorAll('input').forEach(i => i.onchange = total)
+  total()
 
   document.getElementById('pago-efectivo-estudiante').textContent = estudianteNombre
   document.getElementById('pago-efectivo-nombre-pagador').value = ''
@@ -371,29 +482,38 @@ export async function confirmarPagoEfectivo() {
     return
   }
 
-  const mes = Number(document.getElementById('pago-efectivo-mes').value)
+  const mesesSel = [...document.querySelectorAll('#pago-efectivo-meses input[name="pe-mes"]:checked')].map(i => Number(i.value))
   const nombrePagador = document.getElementById('pago-efectivo-nombre-pagador').value.trim()
   const observacion = document.getElementById('pago-efectivo-observacion').value.trim()
   const { estudianteId, nivel } = _pagoEfectivoActual
 
+  if (!mesesSel.length) {
+    toast('Marca al menos un mes', 'error')
+    return
+  }
   if (!nombrePagador) {
     toast('Ingresa el nombre de quien realizó el pago', 'error')
     return
   }
 
-  const monto = ConfigPagos.monto(nivel, mes)
   const año = new Date().getFullYear()
+  const meses = mesesSel.map(mes => ({ mes, monto: ConfigPagos.monto(nivel, mes) }))
 
   mostrarLoader()
   try {
-    await registrarPagoEfectivo(estudianteId, año, mes, monto, nombrePagador, observacion)
-    toast('Pago registrado correctamente', 'success')
+    const pagos = await registrarPagosEfectivo(estudianteId, año, meses, nombrePagador, observacion)
+    toast(pagos.length === 1 ? 'Pago registrado correctamente' : `${pagos.length} meses registrados correctamente`, 'success')
     cerrarModalPagoEfectivo()
     await cargarListaTutores(_perfil)
+    // Si el director activó los recibos, se ofrece UN recibo con todos los meses cobrados
+    if (recibosEstanActivos() && pagos.length) {
+      ocultarLoader()
+      await ofrecerRecibo(pagos.map(p => p.id), { pagador: nombrePagador, metodo: 'efectivo' })
+    }
   } catch (err) {
     console.error(err)
     if (err.code === '23505') {
-      toast('Ese mes ya tiene un pago registrado para este estudiante', 'error')
+      toast('Uno de los meses ya tiene un pago registrado para este estudiante. No se registró nada.', 'error')
     } else {
       toast('No se pudo registrar el pago', 'error')
     }

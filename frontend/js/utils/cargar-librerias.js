@@ -6,6 +6,7 @@
 const URL_PDFMAKE = 'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js'
 const URL_VFS     = 'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.min.js'
 const URL_XLSX    = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
+const URL_QRCODE  = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'
 
 const _pendientes = {}
 
@@ -34,4 +35,10 @@ export async function asegurarPdfMake() {
 export async function asegurarXLSX() {
   if (typeof window.XLSX !== 'undefined') return
   await cargarScript(URL_XLSX)
+}
+
+/** qrcodejs (window.QRCode): genera la imagen del QR, p. ej. para el comprobante de licencia en imagen */
+export async function asegurarQRCode() {
+  if (typeof window.QRCode !== 'undefined') return
+  await cargarScript(URL_QRCODE)
 }
