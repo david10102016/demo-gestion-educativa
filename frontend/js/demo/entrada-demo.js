@@ -16,6 +16,9 @@ const ESTILOS = `
 .dm-logo img{width:100%;height:100%;object-fit:cover}
 .dm-nombre{font-size:1.35rem;font-weight:700;color:#0f172a;line-height:1.2}
 .dm-sub{font-size:.9rem;color:#475569;margin-top:3px}
+.dm-head{flex-wrap:wrap}
+.dm-incluye{margin-left:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:600;color:var(--color-primary);text-decoration:none;padding:4px 0}
+.dm-incluye:hover{text-decoration:underline}
 .dm-aviso{display:flex;align-items:center;gap:8px;margin:18px 0 22px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--color-primary) 9%,#fff);color:#1e293b;font-size:.9rem}
 .dm-aviso svg{flex-shrink:0;color:var(--color-primary)}
 .dm-titulo{font-size:1.05rem;font-weight:700;color:#0f172a;margin-bottom:4px}
@@ -36,7 +39,7 @@ const ESTILOS = `
 .dm-centro p{color:#475569;margin-bottom:18px;line-height:1.5}
 .dm-spin{width:34px;height:34px;border:3px solid #e2e8f0;border-top-color:var(--color-primary);border-radius:50%;animation:dmgiro .8s linear infinite;margin:10px auto}
 @keyframes dmgiro{to{transform:rotate(360deg)}}
-@media (max-width:520px){.dm-card{padding:24px 18px}.dm-nombre{font-size:1.15rem}.dm-roles{grid-template-columns:1fr}}
+@media (max-width:520px){.dm-incluye{margin-left:80px;margin-top:-6px;font-size:.8rem}.dm-card{padding:24px 18px}.dm-nombre{font-size:1.15rem}.dm-roles{grid-template-columns:1fr}}
 `
 
 function montarBase() {
@@ -85,6 +88,7 @@ function pantallaRoles(card, slug, estado) {
         <div class="dm-nombre">${esc(estado.nombre)}</div>
         <div class="dm-sub">Gestión Educativa · Cuenta de prueba</div>
       </div>
+      <a class="dm-incluye" href="/#modulos" target="_blank" rel="noopener">Ver todo lo que incluye<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>
     </div>
     <div class="dm-aviso">${ICONO_RELOJ}<span>Prueba gratuita: <strong>${esc(textoDias)}</strong>. Los datos son de ejemplo.</span></div>
     <div class="dm-titulo">¿Qué rol quieres probar?</div>

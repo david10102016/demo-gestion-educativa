@@ -465,6 +465,8 @@ export function pintarLanding() {
 `
   document.body.appendChild(raiz)
   activar(raiz)
+  // Llega desde "Ver todo lo que incluye" (/#modulos): la sección se crea con JS, así que se ubica a mano
+  if (location.hash) requestAnimationFrame(() => raiz.querySelector(location.hash)?.scrollIntoView())
 }
 
 function activar(raiz) {
