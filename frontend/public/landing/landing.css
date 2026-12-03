@@ -421,3 +421,23 @@
 .ld .cel { left: 50%; margin-left: -136px; }
 .ld .colgante { right: auto; left: 50%; margin-left: -190px; top: 600px; }
 }
+
+/* Celular y tablet (03-dic): íconos en 3 columnas, botones del mismo ancho, un solo WhatsApp, tarjetas dentro de la foto */
+@media (max-width: 980px) {
+.ld .modulos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 8px; max-width: 420px; }
+.ld .mod { width: auto; }
+.ld .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 520px; }
+.ld .acciones .btn { justify-content: center; text-align: center; width: 100%; }
+}
+@media (max-width: 640px) {
+.ld { overflow-x: clip; }
+.ld .modulos { max-width: none; }
+.ld .mod { font-size: .7rem; }
+.ld .acciones { grid-template-columns: 1fr; max-width: none; }
+.ld .top .btn { display: none; }
+.ld .flot { max-width: 49%; }
+.ld .f1, .ld .f3 { left: -2px; }
+.ld .f2, .ld .f4 { right: -2px; }
+.ld .wa-flot { width: 48px; height: 48px; right: 12px; bottom: 12px; }
+.ld .pie { padding-bottom: 80px; }
+}
