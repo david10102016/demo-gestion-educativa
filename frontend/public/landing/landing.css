@@ -452,11 +452,12 @@
 .ld .plan { display: flex; flex-direction: column; background: #13234f; border-radius: 22px; overflow: hidden; }
 .ld .p-ac { border: 1.5px solid #3b6cf0; }
 .ld .p-in { border: 2px solid #f2b632; box-shadow: 0 0 0 6px rgba(242,182,50,.08), 0 24px 60px -24px rgba(242,182,50,.45); }
-.ld .plan header { padding: 24px 20px 20px; text-align: center; min-height: 146px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.ld .plan header { padding: 24px 20px 20px; text-align: center; min-height: 172px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
 .ld .p-ac header { background: linear-gradient(135deg, #1d4ed8, #3b6cf0); color: #fff; }
 .ld .p-in header { background: linear-gradient(135deg, #f8d77a, #f2b632 55%, #d9920f); color: #2a1a00; }
 .ld .plan h3 { margin: 0; font-size: 1.55rem; color: inherit; }
 .ld .plan header p { margin: 4px 0 0; font-style: italic; font-size: .92rem; opacity: .9; }
+.ld .pcorona { display: block; margin: 0 auto 2px; color: #2a1a00; }
 .ld .pcinta { display: inline-block; background: #2a1a00; color: #f8d77a; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; margin-bottom: 8px; }
 .ld .pinc, .ld .plan .psep { font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; margin: 0; padding: 14px 20px 4px; }
 .ld .p-ac .pinc { color: #93b4ff; } .ld .p-in .pinc, .ld .p-in .psep { color: #f8d77a; } .ld .p-ac .psep { color: #5d6d96; }
