@@ -3,7 +3,9 @@
 // Se inicia solo al cargarse en dashboard-director.html o dashboard-secretaria.html. Necesita en la página:
 //   <button class="nav-item hidden" data-section="licencias" id="nav-licencias">…</button>
 //   <section id="section-licencias" class="section-content hidden"><div id="licencias-cont"></div></section>
-// Pestañas: Solicitudes (licencias.aprobar) · Verificar tutores (vinculos.revisar) · Permisos (solo director).
+// Pestañas: Solicitudes (licencias.aprobar) · Permisos y Comprobante (solo director).
+// "Padres por verificar" (vinculos.revisar) se muestra en la sección Tutor/Padre (03-dic): no es una licencia,
+// es el requisito para que el padre pueda pedirlas. Cada menú tiene su propio contador.
 // No modifica director.js ni la navegación existente: escucha el clic del botón del menú.
 import { supabase } from '../config/supabase-config.js'
 import { toast, mostrarLoader, ocultarLoader, confirmar } from '../utils/ui.js'
@@ -30,13 +32,18 @@ async function iniciar() {
   if (!perfil) return
   ctx.rol = perfil.rol; ctx.colegioId = perfil.colegio_id
   ;[ctx.puedeLic, ctx.puedeVinc] = await Promise.all([tengoPermiso('licencias.aprobar'), tengoPermiso('vinculos.revisar')])
-  if (!ctx.puedeLic && !ctx.puedeVinc && ctx.rol !== 'director') return   // sin permisos: el menú queda oculto
+  if (!ctx.puedeLic && !ctx.puedeVinc && ctx.rol !== 'director') return   // sin permisos: nada que mostrar
 
-  nav.classList.remove('hidden')
-  nav.addEventListener('click', () => {
-    setTimeout(() => { const t = document.getElementById('topbar-title'); if (t) t.textContent = 'Licencias' }, 0)
-    montar(cont)
-  })
+  if (ctx.puedeLic || ctx.rol === 'director') {
+    nav.classList.remove('hidden')
+    nav.addEventListener('click', () => {
+      setTimeout(() => { const t = document.getElementById('topbar-title'); if (t) t.textContent = 'Licencias' }, 0)
+      montar(cont)
+    })
+  }
+  if (ctx.puedeVinc) {
+    document.querySelector('.nav-item[data-section="tutores"]')?.addEventListener('click', () => setTimeout(montarVerificacion, 0))
+  }
   const { data: col } = await supabase.from('colegios').select('nombre').eq('id', ctx.colegioId).maybeSingle()
   ctx.colegio = col?.nombre ?? ''
   await actualizarAvisos()
@@ -51,11 +58,15 @@ async function actualizarAvisos() {
     ctx.puedeVinc ? supabase.from('tutor_verificacion').select('tutor_id', { count: 'exact', head: true }).eq('estado', 'pendiente') : { count: 0 },
   ])
   const nl = rl.count ?? 0, nv = rv.count ?? 0, total = nl + nv
-  const nav = document.getElementById('nav-licencias')
-  if (nav) {
-    nav.querySelector('.lic-badge')?.remove()
-    if (total) nav.insertAdjacentHTML('beforeend', `<span class="lic-badge" style="margin-left:auto;background:#ef4444;color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:1px 8px;">${total}</span>`)
+  const ponerBadge = (el, n) => {
+    if (!el) return
+    el.querySelector('.lic-badge')?.remove()
+    if (n) el.insertAdjacentHTML('beforeend', `<span class="lic-badge" style="margin-left:auto;background:#ef4444;color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:1px 8px;">${n}</span>`)
   }
+  ponerBadge(document.getElementById('nav-licencias'), nl)
+  ponerBadge(document.querySelector('.nav-item[data-section="tutores"]'), nv)
+  const titVerif = document.getElementById('verif-padres-n')
+  if (titVerif) titVerif.textContent = nv
   const inicio = document.getElementById('section-inicio')
   document.getElementById('aviso-licencias-inicio')?.remove()
   if (inicio && total) {
@@ -64,8 +75,11 @@ async function actualizarAvisos() {
     if (nv) partes.push(`<b>${nv}</b> tutor${nv !== 1 ? 'es' : ''} por verificar`)
     inicio.insertAdjacentHTML('afterbegin', `
       <div id="aviso-licencias-inicio" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--color-warning-bg);color:#92400e;border-radius:12px;padding:12px 16px;margin-bottom:16px;">
-        <span>📋 Tienes ${partes.join(' y ')}.</span>
-        <button class="btn btn-sm btn-primary" onclick="document.getElementById('nav-licencias').click()">Revisar</button>
+        <span>Tienes ${partes.join(' y ')}.</span>
+        <span style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${nl ? `<button class="btn btn-sm btn-primary" onclick="document.getElementById('nav-licencias').click()">Ver licencias</button>` : ''}
+          ${nv ? `<button class="btn btn-sm btn-primary" onclick="document.querySelector('.nav-item[data-section=&quot;tutores&quot;]').click()">Verificar padres</button>` : ''}
+        </span>
       </div>`)
   }
 }
@@ -74,7 +88,6 @@ async function actualizarAvisos() {
 function montar(cont) {
   const tabs = []
   if (ctx.puedeLic) tabs.push(['solicitudes', 'Solicitudes'])
-  if (ctx.puedeVinc) tabs.push(['vinculaciones', 'Verificar tutores'])
   if (ctx.rol === 'director') tabs.push(['permisos', 'Permisos'], ['comprobante', 'Comprobante'])
   if (!tabs.find(t => t[0] === ctx.tab)) ctx.tab = tabs[0]?.[0]
   cont.innerHTML = `
@@ -85,7 +98,6 @@ function montar(cont) {
   cont.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { ctx.tab = b.dataset.tab; montar(cont) })
   const box = cont.querySelector('#lic-tab-cont')
   if (ctx.tab === 'solicitudes') pintarSolicitudes(box)
-  else if (ctx.tab === 'vinculaciones') pintarVinculaciones(box)
   else if (ctx.tab === 'permisos') montarPermisos(box, ctx.colegioId)
   else if (ctx.tab === 'comprobante') pintarConfigComprobante(box)
 }
@@ -215,7 +227,7 @@ async function pintarSolicitudes(box) {
 
 async function accion(fn, ok, box) {
   mostrarLoader('Guardando…')
-  try { await fn(); toast(ok, 'success'); await actualizarAvisos(); ctx.tab === 'vinculaciones' ? pintarVinculaciones(box) : pintarSolicitudes(box) }
+  try { await fn(); toast(ok, 'success'); await actualizarAvisos(); box.dataset.vista === 'vinc' ? pintarVinculaciones(box) : pintarSolicitudes(box) }
   catch (e) { toast(e.message, 'error') }
   finally { ocultarLoader() }
 }
@@ -227,7 +239,32 @@ function verImagen(titulo, urls) {
 }
 
 // ───────────────────── Vinculaciones ─────────────────────
+/** Bloque "Padres por verificar" arriba de la lista de Tutor/Padre (solo con el permiso vinculos.revisar) */
+function montarVerificacion() {
+  const sec = document.getElementById('section-tutores')
+  if (!sec) return
+  let wrap = document.getElementById('verif-padres')
+  if (!wrap) {
+    wrap = document.createElement('details')
+    wrap.id = 'verif-padres'
+    wrap.className = 'card'
+    wrap.style.cssText = 'margin-bottom:16px;padding:14px 16px;'
+    wrap.innerHTML = `<summary style="cursor:pointer;font-weight:700;display:flex;align-items:center;gap:8px;">
+        Padres por verificar <span id="verif-padres-n" class="badge badge-warning">…</span>
+        <span style="font-weight:400;font-size:0.8rem;color:var(--color-text-secondary);">Requisito para que puedan pedir licencias</span>
+      </summary><div id="verif-padres-box" style="margin-top:12px;"></div>`
+    sec.prepend(wrap)
+  }
+  pintarVinculaciones(wrap.querySelector('#verif-padres-box'))
+  actualizarAvisos()
+}
+
+const ICO_HIJO = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/></svg>'
+const ICO_CARNET = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16a3 3 0 0 1 6 0M14 10h4M14 14h3"/></svg>'
+const fechaBolivia = iso => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(new Date(iso))
+
 async function pintarVinculaciones(box) {
+  box.dataset.vista = 'vinc'
   box.innerHTML = `<p style="color:var(--color-text-secondary);">Cargando…</p>`
   const { data, error } = await supabase.from('tutor_verificacion').select('*').eq('estado', 'pendiente').order('created_at', { ascending: true })
   if (error) { box.innerHTML = `<div class="card">${esc(error.message)}</div>`; return }
@@ -251,12 +288,12 @@ async function pintarVinculaciones(box) {
       const hijos = (vinc ?? []).filter(x => x.tutor_id === v.tutor_id)
       return `<div class="card" style="margin-bottom:10px;padding:14px 16px;">
         <div style="font-weight:700;">${esc(nombres[v.tutor_id] ?? 'Tutor')} <span class="badge badge-info">${esc(PARENTESCOS[v.parentesco] ?? v.parentesco)}</span></div>
-        <div style="font-size:0.8rem;color:var(--color-text-3);">Registrado el ${fechaCorta(v.created_at.slice(0, 10))}</div>
+        <div style="font-size:0.8rem;color:var(--color-text-3);">Registrado el ${fechaCorta(fechaBolivia(v.created_at))}</div>
         <div style="font-size:0.85rem;margin-top:6px;">${hijos.length
-          ? hijos.map(h => `👦 ${esc(nombres[h.estudiante_id] ?? '')} · ${esc(cursos[h.estudiante_id] ?? '')}${h.activo ? '' : ' (inactivo)'}`).join('<br>')
+          ? hijos.map(h => `${ICO_HIJO} ${esc(nombres[h.estudiante_id] ?? '')} · ${esc(cursos[h.estudiante_id] ?? '')}${h.activo ? '' : ' (inactivo)'}`).join('<br>')
           : '<i>Aún sin hijos vinculados</i>'}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-          <button class="btn btn-sm btn-secondary" data-carnet="${v.tutor_id}">🪪 Ver carnet</button>
+          <button class="btn btn-sm btn-secondary" data-carnet="${v.tutor_id}">${ICO_CARNET} Ver carnet</button>
           <button class="btn btn-sm btn-primary" data-ok="${v.tutor_id}">✓ Revisado</button>
           <button class="btn btn-sm" style="background:#ef4444;color:#fff;" data-no="${v.tutor_id}">✕ Rechazar</button>
         </div></div>`
