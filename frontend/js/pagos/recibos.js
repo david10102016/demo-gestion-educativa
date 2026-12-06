@@ -121,28 +121,63 @@ export async function generarPdfRecibo(payload, { duplicado = false } = {}) {
   return blobDePdf(construirDocumentoRecibo(payload, { logoDataUrl: logo, origen: location.origin, duplicado, ahora: new Date() }))
 }
 
-/** Ventana con la vista previa y los botones Imprimir / Abrir / Cerrar. Sirve para cualquier impresora. */
-export function mostrarPdf(blob, titulo) {
+/** true si el navegador no muestra un PDF dentro de la página (celulares: Chrome Android, Safari iOS) */
+export function sinVisorPdf() {
+  const ua = navigator.userAgent || ''
+  return navigator.pdfViewerEnabled === false || /Android|iPhone|iPad|iPod|Mobi/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+}
+
+function nombreArchivo(titulo, ext) {
+  return String(titulo || 'documento').replace(/[·]/g, '-').replace(/[^\w\-.]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') + '.' + ext
+}
+
+/**
+ * Ventana con la vista previa y los botones. Sirve para cualquier impresora.
+ * PC: PDF dentro de la ventana (Imprimir / Abrir / Cerrar).
+ * Celular: sin iframe (el celular no muestra PDF dentro de la página). Si llega `imagen`, la muestra;
+ * botones Ver PDF, Imprimir, Descargar PDF y, con imagen, Descargar foto.
+ */
+export function mostrarPdf(blob, titulo, { imagen = null } = {}) {
   const url = URL.createObjectURL(blob)
+  const urlImg = imagen ? URL.createObjectURL(imagen) : null
+  const movil = sinVisorPdf()
   const ov = document.createElement('div')
   ov.className = 'modal-overlay'
   ov.style.zIndex = 10000
+  const pdfIco = '<svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>'
+  const verIco = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>'
+  const fotoIco = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>'
+  const cuerpoMovil = urlImg
+    ? `<div style="max-height:62vh;overflow:auto;background:#f3f4f6;padding:8px;"><img src="${urlImg}" alt="${escapeHtml(titulo)}" style="width:100%;display:block;border-radius:6px;background:#fff;"></div>`
+    : `<div style="padding:28px 18px;text-align:center;color:var(--color-text-secondary);">${pdfIco}<div style="margin-top:10px;font-weight:600;color:var(--color-text);">${escapeHtml(titulo)}</div><div class="text-sm" style="margin-top:4px;">Toca «Ver PDF» para abrirlo, o «Descargar PDF» para guardarlo o compartirlo.</div></div>`
+  const btnsMovil = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;">
+      <a class="btn btn-secondary" href="${url}" target="_blank" rel="noopener">${verIco} Ver PDF</a>
+      <button class="btn btn-primary" data-print>${ico('imprimir')} Imprimir</button>
+      <button class="btn btn-secondary" data-bajar-pdf>${ico('descargar')} Descargar PDF</button>
+      ${urlImg ? `<button class="btn btn-secondary" data-bajar-img>${fotoIco} Descargar foto</button>` : ''}
+      <button class="btn btn-secondary" data-x style="grid-column:1 / -1;">Cerrar</button>
+    </div>`
   ov.innerHTML = `
     <div class="modal-box" style="max-width:560px;width:100%;">
       <div class="modal-header"><h2>${escapeHtml(titulo)}</h2><button class="btn-close-modal" data-x>×</button></div>
-      <div class="modal-body" style="padding:0;"><iframe src="${url}" style="width:100%;height:62vh;border:0;background:#fff;" title="Vista previa"></iframe></div>
-      <div class="modal-footer">
+      <div class="modal-body" style="padding:0;">${movil ? cuerpoMovil : `<iframe src="${url}" style="width:100%;height:62vh;border:0;background:#fff;" title="Vista previa"></iframe>`}</div>
+      <div class="modal-footer">${movil ? btnsMovil : `
         <a class="btn btn-secondary" href="${url}" target="_blank" rel="noopener">Abrir en otra pestaña</a>
         <button class="btn btn-secondary" data-x>Cerrar</button>
-        <button class="btn btn-primary" data-print>${ico('imprimir')} Imprimir</button>
+        <button class="btn btn-primary" data-print>${ico('imprimir')} Imprimir</button>`}
       </div>
     </div>`
-  const cerrar = () => { ov.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000) }
+  const bajar = (u, nombre) => { const a = document.createElement('a'); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove() }
+  const cerrar = () => { ov.remove(); setTimeout(() => { URL.revokeObjectURL(url); if (urlImg) URL.revokeObjectURL(urlImg) }, 60000) }
   ov.querySelectorAll('[data-x]').forEach(b => b.onclick = cerrar)
   ov.querySelector('[data-print]').onclick = () => {
+    if (movil) { window.open(url, '_blank'); return }   // el celular imprime o comparte desde su visor de PDF
     const f = ov.querySelector('iframe')
     try { f.contentWindow.focus(); f.contentWindow.print() } catch { window.open(url, '_blank') }   // sin impresión directa: abre el PDF
   }
+  ov.querySelector('[data-bajar-pdf]')?.addEventListener('click', () => bajar(url, nombreArchivo(titulo, 'pdf')))
+  ov.querySelector('[data-bajar-img]')?.addEventListener('click', () => bajar(urlImg, nombreArchivo(titulo, 'png')))
   document.body.appendChild(ov)
   return { cerrar }
 }

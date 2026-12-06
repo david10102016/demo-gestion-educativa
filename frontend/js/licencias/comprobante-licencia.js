@@ -5,7 +5,7 @@
 import { supabase } from '../config/supabase-config.js'
 import { asegurarPdfMake, asegurarQRCode } from '../utils/cargar-librerias.js'
 import { toast, mostrarLoader, ocultarLoader } from '../utils/ui.js'
-import { mostrarPdf } from '../pagos/recibos.js'
+import { mostrarPdf, sinVisorPdf } from '../pagos/recibos.js'
 import { fechaLaPaz, fechaHoraLaPaz, normalizarNombre } from '../pagos/recibos-utils.js'
 import { PARENTESCOS } from './licencias-api.js'
 
@@ -219,8 +219,10 @@ export async function imprimirComprobante(licenciaId, datos = null) {
   try {
     const c = datos ?? await apiLicencia.imprimir(licenciaId)
     const blob = await pdfLicencia(c, { duplicado: c.es_duplicado === true })
+    // En el celular se muestra la foto (con los mismos datos: no se vuelve a llamar a imprimir_licencia)
+    const imagen = sinVisorPdf() ? await imagenLicencia(c).catch(() => null) : null
     ocultarLoader()
-    mostrarPdf(blob, c.es_duplicado ? `Duplicado · ${c.numero}` : `Licencia ${c.numero}`)
+    mostrarPdf(blob, c.es_duplicado ? `Duplicado · ${c.numero}` : `Licencia ${c.numero}`, { imagen })
   } catch (e) { ocultarLoader(); console.error(e); toast(e.message || 'No se pudo preparar el comprobante', 'error') }
 }
 
