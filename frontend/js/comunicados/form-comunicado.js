@@ -296,7 +296,7 @@ export async function gruposDirector(perfil) {
   ])
   if (rc.error) throw rc.error
   return [
-    { tipo: 'colegio', key: 'colegio', nombre: '📢 Todo el colegio' },
+    { tipo: 'colegio', key: 'colegio', nombre: 'Todo el colegio' },
     ...(rc.data ?? []).map(c => ({ tipo: 'curso', key: `curso:${c.id}`, cursoId: c.id, nombre: c.nombre_completo })),
     ...(rt.error ? [] : (rt.data ?? []).map(t => ({ tipo: 'tec', key: `tec:${t.id}`, materiaId: t.id, nombre: `${t.nombre} (rama técnica)`, elegirCursos: true }))),
   ]

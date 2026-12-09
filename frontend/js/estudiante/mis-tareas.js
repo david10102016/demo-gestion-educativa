@@ -172,8 +172,8 @@ async function marcarVistas(ids, tipo) {
 
 // ─── Pantalla ────────────────────────────────────────────
 function textoFecha(it) {
-  if (!it.esTarea) return it.fecha_limite ? `📘 Evaluación el ${fechaCorta(it.fecha_limite)}` : '📘 Fecha a confirmar en clase'
-  if (!it.fecha_limite) return '🏫 Se presenta en clase'
+  if (!it.esTarea) return it.fecha_limite ? `Evaluación el ${fechaCorta(it.fecha_limite)}` : 'Fecha a confirmar en clase'
+  if (!it.fecha_limite) return 'Se presenta en clase'
   const d = diasHasta(it.fecha_limite)
   const hora = it.hora_limite ? ` ${it.hora_limite.slice(0, 5)}` : ''
   if (it.nota === null && it.entregada) return 'Ya entregaste. Está pendiente porque tu profesor aún no la calificó.'

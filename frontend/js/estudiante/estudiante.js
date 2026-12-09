@@ -168,10 +168,8 @@ async function cargarInicio() {
     fetchConCache({
       key: `inicio-notas:${usuarioId}`,
       colegioId, usuarioId,
-      run: () => supabase
-        .from('notas_finales')
-        .select('materia_id, materia, nota_final, estado, trimestre')
-        .eq('estudiante_id', usuarioId),
+      // Función de la base (migración 142): solo las notas propias, sin RLS anidada (antes 0,5–4 s)
+      run: () => supabase.rpc('estudiante_mis_notas', {}),
     }),
     fetchConCache({
       key: `inicio-faltas:${usuarioId}`,
@@ -232,7 +230,7 @@ async function cargarInicio() {
   if (!notasAgrupadas.length) {
     resumen.innerHTML = `
       <div class="empty-state">
-        <div class="empty-state-icon">📊</div>
+        <div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
         <div class="empty-state-title">Sin notas registradas aún</div>
         <div class="empty-state-desc">Las notas aparecerán aquí cuando tu profesor las registre</div>
       </div>`
@@ -312,11 +310,14 @@ async function cargarNotasEst() {
 
     if (nivel) {
       // Cargar todas las materias activas del nivel con sus flags técnicos
-      const { data: todasMaterias } = await supabase
-        .from('materias')
-        .select('id, es_tecnica, aplica_desde')
-        .eq('nivel', nivel)
-        .eq('activo', true)
+      const esSupTec = nivel === 'Secundaria' && grado >= 4
+      // Materias del nivel e inscripción técnica, a la vez
+      const [{ data: todasMaterias }, { data: inscTec }] = await Promise.all([
+        supabase.from('materias').select('id, es_tecnica, aplica_desde').eq('nivel', nivel).eq('activo', true),
+        esSupTec
+          ? supabase.from('inscripciones_tecnicas').select('materia_id').eq('estudiante_id', estData.id).eq('activo', true)
+          : Promise.resolve({ data: [] }),
+      ])
 
       // 4to/5to/6to de Secundaria (ya no depende de Config.usaCarrerasTecnicas:
       // el toggle solo bloquea altas nuevas de inscripción, no debe ocultar la
@@ -326,11 +327,7 @@ async function cargarNotasEst() {
 
       if (esTecnicaSecundariaSuperior) {
         // Consultar si el estudiante tiene una inscripción técnica activa
-        const { data: inscripciones } = await supabase
-          .from('inscripciones_tecnicas')
-          .select('materia_id')
-          .eq('estudiante_id', estData.id)
-          .eq('activo', true)
+        const inscripciones = inscTec
 
         const materiaTecnicaInscritaId = inscripciones?.[0]?.materia_id ?? null
 
@@ -350,14 +347,10 @@ async function cargarNotasEst() {
       }
     }
 
-    let query = supabase
-      .from('notas_finales')
-      .select('*')
-      .eq('estudiante_id', estData.id)
-      .eq('trimestre', periodo)
-    if (materiaIds.length) query = query.in('materia_id', materiaIds)
-
-    const { data, error } = await query
+    const { data, error } = await supabase.rpc('estudiante_mis_notas', {
+      p_trimestre: periodo,
+      p_materias: materiaIds.length ? materiaIds : null,
+    })
     if (error) throw error
     return { sinCurso: false, filas: data ?? [] }
   }
@@ -379,11 +372,11 @@ async function cargarNotasEst() {
   const dims  = Config.dimensiones
 
   if (error) {
-    panel.innerHTML = `<div class="empty-state"><div class="empty-state-icon">❌</div><div class="empty-state-title">Error cargando notas</div><div class="empty-state-desc">${error.message ?? error}</div></div>`
+    panel.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M6 6l12 12M18 6L6 18"/></svg></div><div class="empty-state-title">Error cargando notas</div><div class="empty-state-desc">${error.message ?? error}</div></div>`
     return
   }
   if (!data?.length) {
-    panel.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📊</div><div class="empty-state-title">Sin notas registradas aún</div><div class="empty-state-desc">Las notas aparecerán aquí cuando tu profesor las registre</div></div>`
+    panel.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><div class="empty-state-title">Sin notas registradas aún</div><div class="empty-state-desc">Las notas aparecerán aquí cuando tu profesor las registre</div></div>`
     return
   }
 
@@ -459,7 +452,7 @@ async function cargarNotasEst() {
                   <button class="btn btn-sm" 
                     style="background:#ede9fe;color:#6d28d9;border:none;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;white-space:nowrap;"
                     onclick="verDetalleMateria('${n.materia_id}','${n.materia}',${periodo})">
-                    🔍 Ver
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg> Ver
                   </button>
                 </td>
                 <td class="sp-td center">
@@ -500,22 +493,37 @@ window.verDetalleMateria = async function(materiaId, materiaNombre, periodo, sol
   const body  = document.getElementById('modal-detalle-body')
   document.getElementById('modal-detalle-titulo').textContent = `${materiaNombre} — ${Config.periodos.find(p=>p.numero===periodo)?.nombre ?? 'Período '+periodo}`
   modal.classList.remove('hidden')
-  body.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⏳</div><div class="empty-state-title">Cargando...</div></div>`
+  body.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="empty-state-title">Cargando...</div></div>`
 
-  const { data: materiaInfo } = await supabase.from('materias').select('es_tecnica').eq('id', materiaId).single()
+  // Consultas que no dependen de las actividades: salen todas a la vez (antes iban en cadena, ~5 s)
+  const pMateria = supabase.from('materias').select('es_tecnica').eq('id', materiaId).single()
+  const pTr = Promise.resolve(supabase.from('notas')
+      .select('actividad_id, act:actividades!inner(materia_id, trimestre, curso_id)')
+      .eq('estudiante_id', perfil.id)
+      .eq('act.materia_id', materiaId)
+      .eq('act.trimestre', periodo)
+      .neq('act.curso_id', estData.curso_id))
+  const pFichas = Promise.resolve(supabase.from('fichas_seguimiento_ser')
+      .select('nota_calculada, obs_general, fecha')
+      .eq('estudiante_id', perfil.id).eq('materia_id', materiaId).eq('trimestre', periodo)
+      .eq('publicada', true).order('fecha', { ascending: false }).limit(1))
+  const pCal = Promise.resolve(supabase.from('calificaciones')
+      .select('nota_ser, nota_decidir')
+      .eq('estudiante_id', perfil.id).eq('materia_id', materiaId).eq('trimestre', periodo).maybeSingle())
+  const pNf = Promise.resolve(supabase.rpc('estudiante_mis_notas', { p_trimestre: periodo, p_materias: [materiaId] }).maybeSingle())
+  // Evita "Uncaught (in promise)" si el detalle termina antes (materia técnica sin plan)
+  ;[pTr, pFichas, pCal, pNf].forEach(p => p.catch(() => {}))
+
+  const { data: materiaInfo } = await pMateria
   const esTecnicaDetalle = materiaInfo?.es_tecnica === true
   if (esTecnicaDetalle && !Config.usaCarrerasTecnicas) {
     const { data: notaFinal } = await supabase
-      .from('notas_finales')
-      .select('nota_final, estado')
-      .eq('estudiante_id', perfil.id)
-      .eq('materia_id', materiaId)
-      .eq('trimestre', periodo)
+      .rpc('estudiante_mis_notas', { p_trimestre: periodo, p_materias: [materiaId] })
       .maybeSingle()
 
     body.innerHTML = `
       <div class="empty-state">
-        <div class="empty-state-icon">🔒</div>
+        <div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
         <div class="empty-state-title">Detalle no disponible</div>
         <p style="color:var(--color-text-3);font-size:13px;max-width:340px;margin:8px auto 16px;">
           El desglose por actividad y la entrega de tareas en línea de esta materia no están
@@ -531,7 +539,7 @@ window.verDetalleMateria = async function(materiaId, materiaNombre, periodo, sol
   // 1. Actividades HACER y SABER con sus notas y observaciones
   let qActs = supabase
     .from('actividades')
-    .select('id, titulo, descripcion, tipo, max_puntos, fecha_limite, hora_limite, fecha_cambiada_en, permite_entrega_tardia, archivo_consigna_url, curso_id, curso:cursos(nombre_completo)')
+    .select('id, titulo, descripcion, tipo, max_puntos, fecha_limite, hora_limite, fecha_cambiada_en, permite_entrega_tardia, archivo_consigna_url, curso_id, created_at, curso:cursos(nombre_completo)')
     .eq('materia_id', materiaId)
     .eq('trimestre', periodo)
     .in('tipo', ['hacer', 'saber'])
@@ -539,13 +547,7 @@ window.verDetalleMateria = async function(materiaId, materiaNombre, periodo, sol
   if (esTecnicaDetalle) qActs = qActs.in('curso_id', await cursosDelGrado(estData.curso_id))
   if (!esTecnicaDetalle) {
     // Actividades de su curso actual + las de otro paralelo donde ya tiene nota (traslado)
-    const { data: notasTr } = await supabase
-      .from('notas')
-      .select('actividad_id, act:actividades!inner(materia_id, trimestre, curso_id)')
-      .eq('estudiante_id', perfil.id)
-      .eq('act.materia_id', materiaId)
-      .eq('act.trimestre', periodo)
-      .neq('act.curso_id', estData.curso_id)
+    const { data: notasTr } = await pTr
     const idsTr = (notasTr ?? []).map(n => n.actividad_id)
     qActs = idsTr.length
       ? qActs.or(`curso_id.eq.${estData.curso_id},id.in.(${idsTr.join(',')})`)
@@ -555,15 +557,22 @@ window.verDetalleMateria = async function(materiaId, materiaNombre, periodo, sol
   const actividades = soloActividadId ? (actividadesTodas ?? []).filter(a => a.id === soloActividadId) : actividadesTodas
 
   const actIds = (actividades ?? []).map(a => a.id)
+  // Todo lo que depende de las actividades, también a la vez
+  const vacio = Promise.resolve({ data: [] })
+  const [rNotas, rRc, rTv, rEnt] = await Promise.all([
+    actIds.length ? supabase.from('notas')
+      .select('id, actividad_id, valor, observaciones, updated_at, created_at')
+      .eq('estudiante_id', perfil.id).in('actividad_id', actIds) : vacio,
+    actIds.length ? supabase.from('rubrica_criterios').select('*').in('actividad_id', actIds).order('orden') : vacio,
+    actIds.length ? supabase.from('tareas_vistas').select('actividad_id, tipo')
+      .eq('estudiante_id', perfil.id).in('actividad_id', actIds) : vacio,
+    actIds.length && window.APP_CONFIG?.permite_entrega_tareas ? supabase.from('entregas_tareas')
+      .select('id, actividad_id, archivo_nombre, archivo_url, created_at, updated_at')
+      .eq('estudiante_id', perfil.id).in('actividad_id', actIds)
+      .order('created_at', { ascending: true }) : vacio,
+  ])
   let notasMap = {}
-  if (actIds.length) {
-    const { data: notas } = await supabase
-      .from('notas')
-      .select('id, actividad_id, valor, observaciones, updated_at')
-      .eq('estudiante_id', perfil.id)
-      .in('actividad_id', actIds)
-    ;(notas ?? []).forEach(n => { notasMap[n.actividad_id] = n })
-  }
+  ;(rNotas.data ?? []).forEach(n => { notasMap[n.actividad_id] = n })
 
   // 1c. Rúbrica (si la actividad tiene una armada): criterios + desglose
   // de esta calificación puntual. Opcional por actividad — si no hay
@@ -571,12 +580,7 @@ window.verDetalleMateria = async function(materiaId, materiaNombre, periodo, sol
   let rubricaCriteriosMap = {}
   let rubricaCalifMap = {}
   if (actIds.length) {
-    const { data: rc } = await supabase
-      .from('rubrica_criterios')
-      .select('*')
-      .in('actividad_id', actIds)
-      .order('orden')
-    ;(rc ?? []).forEach(c => {
+    ;(rRc.data ?? []).forEach(c => {
       if (!rubricaCriteriosMap[c.actividad_id]) rubricaCriteriosMap[c.actividad_id] = []
       rubricaCriteriosMap[c.actividad_id].push(c)
     })
@@ -592,6 +596,17 @@ window.verDetalleMateria = async function(materiaId, materiaNombre, periodo, sol
       })
     }
   }
+
+  // 1d. "Nueva" / "Nota nueva": misma regla que Mis tareas (tabla tareas_vistas, migración 104)
+  const INICIO_AVISOS = new Date('2026-11-13T00:00:00-04:00').getTime()
+  const _reciente = f => !!f && new Date(f).getTime() >= INICIO_AVISOS
+  const vistas = { actividad: new Set(), nota: new Set() }
+  ;(rTv.data ?? []).forEach(v => vistas[v.tipo]?.add(v.actividad_id))
+  const esNueva = a => _reciente(a.created_at) && !vistas.actividad.has(a.id)
+  const esNotaNueva = a => !!notasMap[a.id] && _reciente(notasMap[a.id].created_at) && !vistas.nota.has(a.id)
+
+  // 1e. Resumen por dimensión del trimestre (HACER y SABER de notas_finales; SER y DECIDIR más abajo)
+  const { data: nfRes } = await pNf
 
   // Un archivo entregado: nombre, Ver/descargar, fecha de subida y (si está abierta) Reemplazar/Quitar
   const fmtSubido = f => new Date(f).toLocaleString('es-BO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
@@ -620,66 +635,47 @@ window.verDetalleMateria = async function(materiaId, materiaNombre, periodo, sol
 
   // 1b. Entregas del estudiante (hasta MAX_ARCHIVOS por actividad, migración 106)
   let entregasMap = {}
-  if (actIds.length && window.APP_CONFIG?.permite_entrega_tareas) {
-    const { data: entregas } = await supabase
-      .from('entregas_tareas')
-      .select('id, actividad_id, archivo_nombre, archivo_url, created_at, updated_at')
-      .eq('estudiante_id', perfil.id)
-      .in('actividad_id', actIds)
-      .order('created_at', { ascending: true })
-    ;(entregas ?? []).forEach(e => { (entregasMap[e.actividad_id] ??= []).push(e) })
-  }
+  ;(rEnt.data ?? []).forEach(e => { (entregasMap[e.actividad_id] ??= []).push(e) })
 
   // 2. Ficha SER publicada (obs_general)
-  const { data: fichas } = await supabase
-    .from('fichas_seguimiento_ser')
-    .select('nota_calculada, obs_general, fecha')
-    .eq('estudiante_id', perfil.id)
-    .eq('materia_id', materiaId)
-    .eq('trimestre', periodo)
-    .eq('publicada', true)
-    .order('fecha', { ascending: false })
-    .limit(1)
+  const { data: fichas } = await pFichas
   const fichaSer = fichas?.[0] ?? null
 
   // 3. Calificaciones SER/DECIDIR
-  const { data: cal } = await supabase
-    .from('calificaciones')
-    .select('nota_ser, nota_decidir')
-    .eq('estudiante_id', perfil.id)
-    .eq('materia_id', materiaId)
-    .eq('trimestre', periodo)
-    .maybeSingle()
+  const { data: cal } = await pCal
 
   // ── Render ──
   const dimColors = { hacer: { bg:'#eff6ff', color:'#1d4ed8' }, saber: { bg:'#f0fdf4', color:'#15803d' } }
 
-  const actHtml = (actividades ?? []).length === 0
-    ? `<p style="color:var(--color-text-3);font-size:13px;padding:12px 0;">Sin actividades registradas aún.</p>`
-    : (actividades ?? []).map(a => {
+  const cardAct = a => {
         const nota = notasMap[a.id]
         const c = dimColors[a.tipo] ?? { bg:'#f3f4f6', color:'#374151' }
         const pct = nota ? Math.round((nota.valor / a.max_puntos) * 100) : 0
+        const nueva = esNueva(a), notaNueva = esNotaNueva(a)
+        const chip = (txt, bg, col) => `<span style="background:${bg};color:${col};font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;">${txt}</span>`
         return `
-          <div style="padding:12px 0;border-bottom:1px solid var(--color-border);">
+          <div class="zebra" style="padding:12px 12px;border-bottom:1px solid var(--color-border);border-radius:8px;">
             <div style="display:flex;align-items:flex-start;gap:12px;justify-content:space-between;">
               <div style="flex:1;">
-                <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
-                  <span style="background:${c.bg};color:${c.color};font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;text-transform:uppercase;">${a.tipo}</span>
-                  <span style="font-size:14px;font-weight:600;color:var(--color-text);">${a.titulo}</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                  ${nueva ? chip('Nueva', '#fef3c7', '#92400e') : ''}
+                  ${notaNueva ? chip('Nota nueva', '#fee2e2', '#991b1b') : ''}
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                  <span style="font-size:14px;font-weight:600;color:var(--color-text);">${escapeHtml(a.titulo ?? '')}</span>
                   ${!esTecnicaDetalle && a.curso_id !== estData.curso_id ? `<span style="background:#fef3c7;color:#b45309;font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;">${escapeHtml(a.curso?.nombre_completo ?? 'Otro paralelo')} (traslado)</span>` : ''}
                 </div>
-                ${a.descripcion ? `<p style="font-size:12px;color:var(--color-text-3);margin:2px 0 6px;">${escapeHtml(a.descripcion)}</p>` : ''}
+                ${a.descripcion ? `<p class="det-desc" style="font-size:12px;color:var(--color-text-3);margin:2px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;">${escapeHtml(a.descripcion)}</p>${a.descripcion.length > 140 ? `<button type="button" onclick="const p=this.previousElementSibling;const abierto=p.style.webkitLineClamp==='unset';p.style.webkitLineClamp=abierto?'2':'unset';this.textContent=abierto?'Ver más':'Ver menos'" style="background:none;border:none;padding:0 0 6px;font-size:12px;font-weight:600;color:var(--color-primary);cursor:pointer;">Ver más</button>` : ''}` : ''}
                 ${a.archivo_consigna_url 
                   ? `<a href="${a.archivo_consigna_url}" target="_blank" rel="noopener"
                       style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;
                         background:#eff6ff;color:#1d4ed8;padding:5px 12px;border-radius:8px;
                         font-size:12px;font-weight:600;text-decoration:none;border:1px solid #bfdbfe;">
-                      📄 Descargar enunciado
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg> Descargar enunciado
                     </a>` 
                   : ''}
                 ${nota?.observaciones ? `<div style="margin-top:8px;padding:10px 12px;background:#fefce8;border:1px solid #fde68a;border-left:4px solid #eab308;border-radius:0 8px 8px 0;">
-                  <div style="font-size:11px;font-weight:700;color:#854d0e;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px;">💬 Observación del profesor · ${escapeHtml(a.titulo)} (${nota.valor}/${a.max_puntos})</div>
+                  <div style="font-size:11px;font-weight:700;color:#854d0e;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 4h16v12H8l-4 4z"/></svg> Observación del profesor · ${escapeHtml(a.titulo)} (${nota.valor}/${a.max_puntos})</div>
                   <div style="font-size:13px;color:#713f12;line-height:1.4;white-space:pre-wrap;">${escapeHtml(nota.observaciones)}</div>
                 </div>` : ''}
                                 ${(() => {
@@ -690,8 +686,8 @@ window.verDetalleMateria = async function(materiaId, materiaNombre, periodo, sol
                     ? 'Desglose de la calificación'
                     : 'Rúbrica de evaluación'
                   return `
-                    <div style="margin-top:8px;border:1px solid var(--color-border);border-radius:8px;padding:8px 12px;">
-                      <div style="font-size:11px;font-weight:700;color:var(--color-text-3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em;">${titulo}</div>
+                    <details style="margin-top:8px;border:1px solid var(--color-border);border-radius:8px;padding:6px 12px;background:var(--color-surface,#fff);">
+                      <summary style="font-size:11px;font-weight:700;color:var(--color-text-3);cursor:pointer;text-transform:uppercase;letter-spacing:.03em;">${titulo} (${criterios.length} criterios)</summary>
                       ${criterios.map(crit => {
                         const pts = detalle[crit.id]
                         return `
@@ -702,13 +698,14 @@ window.verDetalleMateria = async function(materiaId, materiaNombre, periodo, sol
                               : `${crit.puntos_max} pts máx.`}</span>
                           </div>`
                       }).join('')}
-                    </div>`
+                    </details>`
                 })()}
               </div>
               <div style="text-align:right;flex-shrink:0;">
                 ${nota
                   ? `<div style="font-size:18px;font-weight:700;color:${c.color};">${nota.valor}<span style="font-size:12px;font-weight:400;color:var(--color-text-3);">/${a.max_puntos}</span></div>
-                     <div style="font-size:11px;color:var(--color-text-3);">${pct}%</div>`
+                     <div style="font-size:11px;color:var(--color-text-3);">${pct}%</div>
+                     <div style="width:64px;height:5px;background:var(--color-border);border-radius:3px;margin-top:4px;margin-left:auto;"><div style="width:${Math.min(pct,100)}%;height:5px;background:${c.color};border-radius:3px;"></div></div>`
                   : `<div style="font-size:13px;color:var(--color-text-3);">Sin calificar</div>`}
               </div>
             </div>
@@ -756,7 +753,7 @@ window.verDetalleMateria = async function(materiaId, materiaNombre, periodo, sol
               </div>`
           })() : ''}
                     </div>`
-      }).join('')
+      }
 
   let serHtml = '';
   if (fichaSer) {
@@ -765,7 +762,7 @@ window.verDetalleMateria = async function(materiaId, materiaNombre, periodo, sol
            <span style="font-size:13px;font-weight:600;color:#7c3aed;">Nota SER (ficha publicada)</span>
            <span style="font-size:18px;font-weight:700;color:#7c3aed;">${fichaSer.nota_calculada}<span style="font-size:12px;font-weight:400;color:var(--color-text-3);">/10</span></span>
          </div>
-         ${fichaSer.obs_general ? `<div style="padding:8px 12px;background:#ede9fe;border-left:3px solid #7c3aed;border-radius:0 6px 6px 0;font-size:12px;color:#4c1d95;">💬 <em>${escapeHtml(fichaSer.obs_general)}</em></div>` : '<p style="font-size:12px;color:var(--color-text-3);">Sin observaciones del profesor.</p>'}
+         ${fichaSer.obs_general ? `<div style="padding:8px 12px;background:#ede9fe;border-left:3px solid #7c3aed;border-radius:0 6px 6px 0;font-size:12px;color:#4c1d95;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 4h16v12H8l-4 4z"/></svg> <em>${escapeHtml(fichaSer.obs_general)}</em></div>` : '<p style="font-size:12px;color:var(--color-text-3);">Sin observaciones del profesor.</p>'}
        </div>`;
   } else if (cal?.nota_ser != null) {
     serHtml = `<div style="padding:12px;background:#f3f4f6;border-radius:var(--radius-md);margin-top:4px;">
@@ -788,10 +785,47 @@ window.verDetalleMateria = async function(materiaId, materiaNombre, periodo, sol
 
   let entregaHtml = ''
 
+    const serVal = fichaSer?.nota_calculada ?? cal?.nota_ser
+  const resumenDim = [
+    ['Hacer', nfRes?.promedio_hacer, Config.pesoDimension('hacer'), '#1d4ed8'],
+    ['Saber', nfRes?.promedio_saber, Config.pesoDimension('saber'), '#15803d'],
+    ['Ser', serVal, Config.pesoDimension('ser'), '#7c3aed'],
+    ['Autoeval.', cal?.nota_decidir, Config.pesoDimension('decidir'), '#c2410c'],
+  ]
+  const fmtDim = v => v == null ? '—' : (Math.round(Number(v) * 100) / 100)
+  // Actividades agrupadas por dimensión: primero HACER, después SABER, cada bloque desplegable
+  const bloque = (tipo, nombre, valor, max, col) => {
+    const lista = (actividades ?? []).filter(a => a.tipo === tipo)
+    if (soloActividadId && !lista.length) return ''
+    const nov = lista.filter(a => esNueva(a) || esNotaNueva(a)).length
+    return `
+      <details open class="det-bloque" style="margin-bottom:12px;border:1px solid var(--color-border);border-radius:12px;overflow:hidden;">
+        <summary style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;cursor:pointer;background:var(--color-surface-2);list-style:none;">
+          <span style="font-size:13px;font-weight:700;color:${col};">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="det-chev" style="vertical-align:-2px;transition:transform .2s;"><path d="M6 9l6 6 6-6"/></svg>
+            ${nombre} <span style="font-weight:500;color:var(--color-text-3);">· ${lista.length} ${lista.length === 1 ? 'actividad' : 'actividades'}</span>
+            ${nov ? `<span style="background:#fee2e2;color:#991b1b;font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:4px;">${nov} ${nov === 1 ? 'novedad' : 'novedades'}</span>` : ''}
+          </span>
+          ${soloActividadId ? '' : `<span style="font-size:14px;font-weight:700;color:${col};white-space:nowrap;">${fmtDim(valor)}<span style="font-size:11px;font-weight:400;color:var(--color-text-3);">/${max}</span></span>`}
+        </summary>
+        <div style="padding:4px 8px 8px;">
+          ${lista.length ? lista.map(cardAct).join('') : `<p style="color:var(--color-text-3);font-size:13px;padding:8px 6px;margin:0;">Sin actividades de ${nombre} aún.</p>`}
+        </div>
+      </details>`
+  }
+  const bloquesHtml = bloque('hacer', 'Hacer', nfRes?.promedio_hacer, Config.pesoDimension('hacer'), '#1d4ed8')
+                    + bloque('saber', 'Saber', nfRes?.promedio_saber, Config.pesoDimension('saber'), '#15803d')
   body.innerHTML = `
+    <style>#modal-detalle-body .det-bloque:not([open]) > summary .det-chev{transform:rotate(-90deg)}#modal-detalle-body .det-bloque > summary::-webkit-details-marker{display:none}</style>
+    ${soloActividadId ? '' : `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 14px;">
+      ${resumenDim.map(([lbl, v, max, col]) => `
+        <div style="background:var(--color-surface-2);border-radius:10px;padding:8px 6px;text-align:center;">
+          <div style="font-size:11px;color:var(--color-text-3);font-weight:600;">${lbl}</div>
+          <div style="font-size:17px;font-weight:700;color:${col};">${fmtDim(v)}<span style="font-size:11px;font-weight:400;color:var(--color-text-3);">/${max}</span></div>
+        </div>`).join('')}
+    </div>`}
     <div style="margin-bottom:20px;">
-      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--color-text-3);margin-bottom:10px;">Actividades (HACER y SABER)</div>
-      ${actHtml}
+      ${bloquesHtml}
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
       <div>
@@ -804,6 +838,18 @@ window.verDetalleMateria = async function(materiaId, materiaNombre, periodo, sol
       </div>
     </div>
     ${entregaHtml}`
+
+  // Lo que el estudiante acaba de ver deja de figurar como nuevo (también en Mis tareas)
+  ;(async () => {
+    const filas = []
+    ;(actividades ?? []).forEach(a => {
+      if (esNueva(a)) filas.push({ estudiante_id: perfil.id, actividad_id: a.id, tipo: 'actividad' })
+      if (esNotaNueva(a)) filas.push({ estudiante_id: perfil.id, actividad_id: a.id, tipo: 'nota' })
+    })
+    if (!filas.length) return
+    const { error } = await supabase.from('tareas_vistas').upsert(filas, { onConflict: 'estudiante_id,actividad_id,tipo', ignoreDuplicates: true })
+    if (!error) window._refrescarMisTareas?.()
+  })()
 
   // Handler de entrega por actividad
   window._subirEntregaPorActividad = async function(actividadId, input, reemplazarId = null) {
@@ -986,7 +1032,7 @@ async function cargarEvaluacionDocente() {
   if (!evalActiva) {
     panel.innerHTML = `
       <div class="empty-state">
-        <div class="empty-state-icon">⭐</div>
+        <div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg></div>
         <div class="empty-state-title">Sin evaluación activa</div>
         <div class="empty-state-desc">
           El director debe activar la evaluación docente para que puedas responder
@@ -1009,7 +1055,7 @@ async function cargarEvaluacionDocente() {
   if (!asigs?.length) {
     panel.innerHTML = `
       <div class="empty-state">
-        <div class="empty-state-icon">⭐</div>
+        <div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg></div>
         <div class="empty-state-title">No tienes profesores asignados aún</div>
       </div>`
     return
@@ -1192,7 +1238,7 @@ async function cargarTelegram() {
     html += `
       <div style="margin-bottom:20px;">
         <p style="font-size:13px;font-weight:600;color:var(--color-warning);margin-bottom:8px;">
-          ⏳ Pendientes de activar
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Pendientes de activar
         </p>
         ${pend.map(v => `
           <div style="padding:12px;background:var(--color-warning-bg);border-radius:var(--radius-md);margin-bottom:8px;">

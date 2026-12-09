@@ -28,7 +28,14 @@ export async function calcularPromedioAnual(estudianteId, materiaIds = null) {
     colegioId: null, usuarioId: estudianteId,
     ms: 15000,
     run: async () => {
-      const [rN, rR] = await Promise.all([queryNotas, queryNotasReales])
+      // El propio estudiante usa la función de la base (migración 142): evita la RLS anidada
+      // de la vista notas_finales (0,5–4 s). Director, profesor y padre siguen con la vista.
+      const { data: { session } } = await supabase.auth.getSession()
+      const propio = !!session?.user?.id && session.user.id === estudianteId
+      const fuenteNotas = propio
+        ? supabase.rpc('estudiante_mis_notas', { p_materias: materiaIds?.length ? materiaIds : null })
+        : queryNotas
+      const [rN, rR] = await Promise.all([fuenteNotas, queryNotasReales])
       const err = rN.error ?? rR.error
       return { data: err ? null : { notas: rN.data ?? [], reales: rR.data ?? [] }, error: err }
     },

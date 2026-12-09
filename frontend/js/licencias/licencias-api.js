@@ -7,11 +7,11 @@ import { supabase } from '../config/supabase-config.js'
 export const BUCKET = 'documentos-tutores'
 
 export const MOTIVOS = {
-  emergencia: '🚨 Emergencia',
-  salud:      '🩺 Salud',
+  emergencia: 'Emergencia',
+  salud:      'Salud',
   viaje:      '✈️ Viaje',
-  academico:  '🎓 Académico',
-  otro:       '📝 Otro',
+  academico:  'Académico',
+  otro:       'Otro',
 }
 export const ESTADOS = {
   pendiente: { txt: 'Pendiente', badge: 'badge-warning' },

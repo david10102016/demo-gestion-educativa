@@ -182,7 +182,7 @@ export async function montarIngreso(cont, estudiantes) {
 
   function textoSinRegistro(f) {
     if (f > hoy) return 'Próximo'
-    if (f === hoy) return '⚪ Aún no ingresó'
+    if (f === hoy) return 'Aún no ingresó'
     return 'Sin registro'
   }
 
@@ -193,7 +193,7 @@ export async function montarIngreso(cont, estudiantes) {
         <strong>${api.fechaLarga(fecha, { weekday: 'long', day: 'numeric', month: 'long' })}</strong>
         ${r.movimientos.length ? r.movimientos.map(m => {
           const e = api.ESTADOS[m.estado] ?? {}
-          return `<div class="text-sm" style="margin-top:4px;">${m.tipo === 'entrada' ? '⬇ Entrada' : '⬆ Salida'} ${api.horaBolivia(m.hora)}
+          return `<div class="text-sm" style="margin-top:4px;">${m.tipo === 'entrada' ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 4v12M6 11l6 6 6-6M4 20h16"/></svg> Entrada' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 20V8M6 13l6-6 6 6M4 4h16"/></svg> Salida'} ${api.horaBolivia(m.hora)}
             ${e.texto ? `· ${e.icono} ${e.texto}` : ''}${m.motivo ? ` — ${esc(m.motivo)}` : ''}</div>`
         }).join('') : `<div class="text-sm text-muted" style="margin-top:4px;">${textoSinRegistro(fecha)}</div>`}
       </div>`
