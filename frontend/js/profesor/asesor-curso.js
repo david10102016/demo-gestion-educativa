@@ -8,12 +8,13 @@
 // Si la migración no está aplicada o el profesor no es asesor, la sección no aparece.
 import { supabase } from '../config/supabase-config.js'
 import { Config } from '../config/config-app.js'
-import { toast, mostrarLoader, ocultarLoader } from '../utils/ui.js'
+import { toast, mostrarLoader, ocultarLoader, confirmar } from '../utils/ui.js'
 import { paginar } from '../utils/paginar.js'
 import { escapeHtml } from '../utils/sanitize.js'
 import { normalizarFilas, estadoTrimestre, promedioAnual, armarMatriz, promedioSimple, esAlerta, notaOficial, fmtNota, tituloExacto, trimestreCerrado, NOMBRES_DIM } from '../utils/estado-notas.js'
 import { MESES, LETRA, pad, rangoMes, htmlBarraMes, htmlGrilla, htmlDetalleMarca, exportarGrillaExcel, limpiarNombreArchivo } from '../utils/grilla-asistencia.js'
 import { cargarDatosLibretas, descargarLibretaEstudiante, descargarLibretasCurso } from '../utils/libretas-curso.js'
+import { prepararCursoSie, descargarExcelSie } from '../utils/exportar-sie.js'
 
 const IDS = { titulo: 'as-titulo', mes: 'as-mes', resultado: 'as-resultado', detalle: 'as-detalle' }
 const COLOR = {
@@ -174,7 +175,7 @@ function _pintarNotas(soloTabla = false) {
     }).length
     if (alertas) _conAlerta++
     const fondo = i % 2 ? 'var(--zebra)' : 'var(--color-surface,#fff)'   // intercalado como en todo el sistema
-    return `<tr class="as-fila" onclick="this.classList.toggle('as-sel')" style="background:${fondo};">
+    return `<tr class="as-fila" onclick="this.classList.toggle('as-sel');window._asFicha('${e.estudiante_id}')" title="Ver ficha para el SIE" style="background:${fondo};">
       <td class="as-nombre" style="padding:6px 8px;white-space:nowrap;font-weight:600;position:sticky;left:0;z-index:1;background:${fondo};border-bottom:1px solid var(--color-border);">${i + 1}. ${escapeHtml(e.nombre)}</td>
       ${celdas}
       <td style="padding:4px 8px;text-align:center;font-weight:800;font-size:14px;border-left:3px solid var(--color-primary);background:color-mix(in srgb, var(--color-primary) 8%, var(--color-surface,#fff));color:${prom != null && prom < Config.notaMinima ? '#b91c1c' : 'var(--color-text)'};">${fmtNota(prom)}</td></tr>`
@@ -214,6 +215,7 @@ function _pintarNotas(soloTabla = false) {
           <option value="carta">Carta</option><option value="oficio">Oficio</option>
         </select>
         <button type="button" class="btn btn-primary btn-sm" onclick="window._asPdfNotas()">Imprimir PDF</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="window._asExportarSie()" title="Excel con el formato para cargar al SIE (solo trimestre cerrado)">Exportar para el SIE</button>
         <span class="text-sm text-muted">Actualizado a las ${hh} · <button type="button" class="btn btn-secondary btn-sm" onclick="window._asRecargarNotas()">↻ Actualizar</button></span>
       </div>
     </div>
@@ -313,6 +315,111 @@ function _htmlEstadoSie() {
   return `<div class="card" style="padding:10px 14px;margin-bottom:10px;font-size:13px;line-height:1.6;">
     <div style="font-weight:700;margin-bottom:2px;">Estado para el SIE</div>${lineas.join('')}
     <div class="text-sm text-muted" style="margin-top:2px;">Listo para el SIE = trimestre cerrado con Hacer, Saber, Ser y Autoevaluación en todas las materias.</div></div>`
+}
+
+// ─── EXPORTAR PARA EL SIE (Excel con el formato de la plantilla) ──────
+window._asExportarSie = async function () {
+  if (!_notas || !_libr) return
+  if (_tri === 'anual') { toast('Elige el trimestre a exportar', 'warning'); return }
+  const t = Number(_tri)
+  const nombreT = Config.periodos[t - 1]?.nombre ?? `Trimestre ${t}`
+  if (!trimestreCerrado(t, ctx())) { toast(`El ${nombreT} aún no está cerrado: solo se exporta un trimestre cerrado`, 'warning', 5000); return }
+  const mat = _notas.matriz.porEstudiante
+  const c = prepararCursoSie({
+    curso: { nivel: _curso.nivel, grado: _curso.grado, paralelo: _libr.info?.paralelo ?? '', nombre: _curso.curso_nombre },
+    estudiantes: _libr.estudiantes,
+    materias: _libr.materias,
+    notaDe: (eid, mid) => mat[eid]?.[mid]?.[t]?.nota_final ?? null,
+    tieneMateria: (eid, mid) => !!mat[eid]?.[mid],
+  })
+  if (!c.columnasNotas) { toast('El colegio aún no vinculó sus materias con el SIE (Configuración del director)', 'warning', 6000); return }
+  if (c.pendientes.length && !await confirmar('Exportar para el SIE',
+    `${c.pendientes.length} estudiante(s) no están completos y no se incluirán (verás el motivo en la pestaña Pendientes). Se exportarán ${c.exportados}. ¿Exportar igual?`, 'Exportar')) return
+  try {
+    const nom = String(_curso.curso_nombre).replace(/[^\w\-]+/g, '_')
+    await descargarExcelSie([c], { archivo: `SIE_${nom}_T${t}.xlsx`, trimestreNombre: `${_curso.curso_nombre} · ${nombreT}` })
+    toast(`Exportados ${c.exportados} estudiantes`, 'success')
+  } catch (e) { console.error(e); toast(e.message ?? 'No se pudo exportar', 'error') }
+}
+
+// ─── FICHA DEL ESTUDIANTE PARA EL SIE ───────────────────
+// Materias en vertical, en el orden y con el nombre oficial del SIE (sie_catalogo, migraciones 133/135).
+// Si el nombre de la plataforma es distinto, va debajo en gris. Siempre los 3 trimestres; el que se
+// prepara, resaltado. Promedio como el SIE: suma de los 3 / 3, redondeo normal, solo con los tres.
+window._asFicha = function (estId) {
+  if (!_notas || !_libr) return
+  const est = _libr.estudiantes.find(x => x.id === estId); if (!est) return
+  const grado = parseInt(String(_curso.grado ?? '').replace(/\D/g, ''), 10) || 0
+  const mats = _notas.matriz.porEstudiante[estId] ?? {}
+  const triSel = _tri === 'anual' ? Number(Config.trimestreActivo) || 1 : Number(_tri)
+  const nT = Math.min(numPeriodos(), 3)
+  const enGrado = m => m.codigo_sie && grado >= (m.sie_desde ?? 1) && grado <= (m.sie_hasta ?? 6)
+  // Técnicas especializadas: solo la que el estudiante tiene inscrita (tiene filas de notas)
+  const filas = _libr.materias
+    .filter(m => enGrado(m) && (!m.es_tecnica || mats[m.id]))
+    .sort((a, b) => (a.orden_sie ?? 99) - (b.orden_sie ?? 99))
+  const sinCodigo = _libr.materias.filter(m => !m.codigo_sie && Object.keys(mats).includes(m.id))
+  const notaDe = (m, t) => notaOficial(mats[m.id]?.[t]?.nota_final)
+  const faltan = filas.filter(m => notaDe(m, triSel) == null).map(m => m.nombre_sie)
+  const cerrado = trimestreCerrado(triSel, ctx())
+  const norm = x => String(x ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  const td = 'padding:5px 8px;text-align:center;font-variant-numeric:tabular-nums;'
+
+  const cuerpo = filas.map((m, i) => {
+    const otro = norm(m.nombre_sie) !== norm(m.nombre)
+    const vals = [1, 2, 3].map(t => notaDe(m, t))
+    const prom = vals.every(v => v != null) ? Math.round((vals[0] + vals[1] + vals[2]) / 3) : null
+    const celda = (v, t) => {
+      const sel = t === triSel ? 'background:color-mix(in srgb, var(--color-primary) 16%, #fff);font-weight:800;' : ''
+      const rojo = v != null && v < Config.notaMinima ? 'color:#b91c1c;' : ''
+      return `<td style="${td}${sel}${rojo}">${t > nT || v == null ? '' : v}</td>`
+    }
+    const fondo = i % 2 ? 'var(--zebra)' : 'var(--color-surface,#fff)'
+    return `<tr style="background:${fondo};">
+      <td style="padding:5px 8px;">${escapeHtml(m.nombre_sie)}${m.codigo_sie === '1039' ? `: ${escapeHtml(m.nombre.replace(/^T[eé]cnica Tecnol[oó]gica\s*-\s*/i, '').toUpperCase())}` : ''}
+        ${otro ? `<div style="font-size:11px;color:var(--color-text-3,#8a96a5);">${escapeHtml(m.nombre)}</div>` : ''}</td>
+      ${vals.map((v, k) => celda(v, k + 1)).join('')}
+      <td style="${td}font-weight:700;">${prom ?? ''}</td></tr>`
+  }).join('')
+
+  let aviso
+  if (!est.rude) aviso = ['#fee2e2', '#b91c1c', 'Sin RUDE registrado: no se puede identificar en el SIE. Pide a secretaría o dirección que lo carguen.']
+  else if (!cerrado) aviso = ['#fef3c7', '#92400e', 'El trimestre aún no está cerrado: las notas pueden cambiar.']
+  else if (faltan.length) aviso = ['#fef3c7', '#92400e', faltan.length > 3 ? `Faltan notas en ${faltan.length} de ${filas.length} materias.` : `Faltan notas en: ${faltan.join(', ')}.`]
+  else aviso = ['#dcfce7', '#166534', 'Listo para el SIE.']
+  const faltaTec = _libr.materias.some(m => m.codigo_sie === '1039' && enGrado(m)) && !filas.some(m => m.codigo_sie === '1039')
+  const avisoTec = faltaTec
+    ? '<div style="font-size:12px;color:#92400e;margin-top:6px;">Sin especialidad técnica inscrita: el SIE pide la Técnica Tecnológica Especializada. Revisar en Carreras Técnicas.</div>' : ''
+  const avisoCod = sinCodigo.length
+    ? `<div style="font-size:12px;color:#92400e;margin-top:6px;">Sin código SIE (no se cargan): ${escapeHtml(sinCodigo.map(m => m.nombre).join(', '))}</div>` : ''
+
+  document.getElementById('as-ficha')?.remove()
+  const d = document.createElement('div')
+  d.id = 'as-ficha'
+  d.style.cssText = 'position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.35);display:flex;justify-content:flex-end;'
+  d.innerHTML = `
+    <div role="dialog" aria-label="Ficha para el SIE" style="width:min(640px,100%);height:100%;overflow:auto;background:var(--color-surface,#fff);box-shadow:-8px 0 24px rgba(0,0,0,.25);">
+      <div style="background:var(--color-primary);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;gap:10px;">
+        <div><div style="font-weight:800;font-size:16px;">${escapeHtml(est.nombre_completo)}</div>
+          <div style="font-size:12.5px;opacity:.95;">RUDE ${escapeHtml(est.rude ?? 'sin registrar')} · C.I. ${escapeHtml(est.carnet ?? '—')}</div>
+          <div style="font-size:12.5px;opacity:.95;">${escapeHtml(_curso.curso_nombre)} · ${escapeHtml(Config.periodos[triSel - 1]?.nombre ?? `Trimestre ${triSel}`)}</div></div>
+        <button type="button" id="as-ficha-x" aria-label="Cerrar" style="background:transparent;border:0;color:#fff;cursor:pointer;min-width:44px;min-height:44px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div style="padding:12px 16px;">
+        <div style="background:${aviso[0]};color:${aviso[1]};padding:8px 12px;border-radius:8px;font-weight:600;font-size:13px;">${escapeHtml(aviso[2])}</div>${avisoTec}${avisoCod}
+        <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">
+          <thead><tr style="background:color-mix(in srgb, var(--color-primary) 10%, #fff);">
+            <th style="padding:6px 8px;text-align:left;">Materia según el SIE<div style="font-size:10.5px;font-weight:400;color:var(--color-text-3,#8a96a5);">en gris: nombre en la plataforma</div></th>
+            <th style="${td}">1.er Trim.</th><th style="${td}">2.º Trim.</th><th style="${td}">3.er Trim.</th><th style="${td}">Promedio</th></tr></thead>
+          <tbody>${cuerpo || '<tr><td colspan="5" style="padding:12px;" class="text-muted">El colegio aún no vinculó sus materias con el SIE (Configuración del director).</td></tr>'}</tbody>
+        </table>
+      </div>
+    </div>`
+  document.body.appendChild(d)
+  const cerrar = () => d.remove()
+  d.addEventListener('click', ev => { if (ev.target === d) cerrar() })
+  d.querySelector('#as-ficha-x').addEventListener('click', cerrar)
 }
 
 // ─── ASISTENCIA (solo lectura, curso completo) ───────────

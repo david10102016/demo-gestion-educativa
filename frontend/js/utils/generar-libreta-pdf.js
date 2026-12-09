@@ -35,6 +35,26 @@ function numeroALiteral(numero) {
 }
 
 // ─── FUNCIÓN PRINCIPAL ────────────────────────────────────
+// Grados en que aplica cada materia según el catálogo SIE (migración 133). Ej.: Física y Química
+// desde 3.º; Técnica Tecnológica General de 1.º a 3.º. Materias sin código SIE: se muestran como antes.
+let _rangosSie = null, _rangosT = 0
+export async function cargarRangosSie() {
+  if (_rangosSie && Date.now() - _rangosT < 60000) return _rangosSie
+  try {
+    const { data, error } = await supabase.from('sie_equivalencias').select('materia_id, sie_catalogo(grado_desde, grado_hasta)')
+    _rangosSie = error ? {} : Object.fromEntries((data ?? []).filter(r => r.sie_catalogo).map(r => [r.materia_id, r.sie_catalogo]))
+  } catch { _rangosSie = {} }
+  _rangosT = Date.now()
+  return _rangosSie
+}
+export function filtrarPorGradoSie(materias, grado, rangos) {
+  const g = parseInt(grado) || 0
+  return (materias ?? []).filter(m => {
+    const r = rangos?.[m.id]
+    return !r || !g || (g >= r.grado_desde && g <= r.grado_hasta)
+  })
+}
+
 export async function generarLibretaPDF(estudianteId) {
   try { await asegurarPdfMake() }
   catch (e) { console.error('pdfMake no cargado', e); toast('No se pudo preparar el PDF. Revisa tu conexión e intenta de nuevo.', 'error'); return }
@@ -95,7 +115,7 @@ export async function generarLibretaPDF(estudianteId) {
   )
   regulares.push(...tecnicasEst)
 
-  const materias = regulares
+  const materias = filtrarPorGradoSie(regulares, gradoNum, await cargarRangosSie())
   const notasMap = {}
   ;(notasVista ?? []).forEach(n => {
     if (!notasMap[n.materia_id]) notasMap[n.materia_id] = {}
@@ -213,7 +233,7 @@ export function buildDoc(est, col, materias, notasMap, periodos) {
             { text: col?.nombre ?? 'Unidad Educativa', fontSize: 12, bold: true, alignment: 'center', margin: [0, 3, 0, 0] },
             col?.municipio ? { text: `${col.municipio} — ${col.departamento ?? ''}`, fontSize: 8, alignment: 'center', color: '#64748b' } : {},
             col?.resolucion_ministerial ? { text: `Res. Min.: ${col.resolucion_ministerial}`, fontSize: 8, alignment: 'center', color: '#64748b' } : {},
-            { text: '⚠ DOCUMENTO INFORMATIVO — NO OFICIAL', fontSize: 7, alignment: 'center', color: '#dc2626', bold: true, margin: [0, 3, 0, 0] },
+            { text: 'DOCUMENTO INFORMATIVO — NO OFICIAL', fontSize: 7, alignment: 'center', color: '#dc2626', bold: true, margin: [0, 3, 0, 0] },
           ] },
         ],
         margin: [0, 0, 0, 0],
@@ -234,7 +254,7 @@ export function buildDoc(est, col, materias, notasMap, periodos) {
         layout: { hLineWidth: () => 0.5, vLineWidth: () => 0.5, hLineColor: () => '#cbd5e0', vLineColor: () => '#cbd5e0', fillColor: (row) => row < 2 ? '#1e1b4b' : null },
         margin: [20, 10, 20, 10] },
       { text: `Nota mínima de aprobación: ${Config.notaMinima} puntos de ${Config.escalaMaxima ?? 100}`, fontSize: 8, color: '#64748b', margin: [20, 0, 20, 4] },
-      { text: '⚠ DOCUMENTO DE USO INTERNO — No constituye documento oficial del Ministerio de Educación del Estado Plurinacional de Bolivia.', fontSize: 7, bold: true, color: '#dc2626', alignment: 'center', margin: [20, 0, 20, 0] },
+      { text: 'DOCUMENTO DE USO INTERNO — No constituye documento oficial del Ministerio de Educación del Estado Plurinacional de Bolivia.', fontSize: 7, bold: true, color: '#dc2626', alignment: 'center', margin: [20, 0, 20, 0] },
       firmas,
     ],
     styles: {

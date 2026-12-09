@@ -71,6 +71,8 @@ export function datosLibretaEstudiante(datos, estudianteId) {
   // (el servidor ya devuelve notas solo de esas) y desde el grado en que aplican.
   let materias = todas.filter(m => !m.es_tecnica || (conNota.has(m.id) && grado >= gradoAplica(m.aplica_desde)))
   materias = materias.filter(m => !materiaOculta(m.nombre, info.nivel, info.grado))
+  // Grados según el catálogo SIE (migración 135 entrega sie_desde/sie_hasta): Física y Química desde 3.º
+  materias = materias.filter(m => !m.codigo_sie || !grado || (grado >= (m.sie_desde ?? 1) && grado <= (m.sie_hasta ?? 6)))
   materias.sort((a, b) => (a.campo_saberes ?? '').localeCompare(b.campo_saberes ?? '', 'es') || (a.nombre ?? '').localeCompare(b.nombre ?? '', 'es'))
 
   return { est, col, materias, notasMap }

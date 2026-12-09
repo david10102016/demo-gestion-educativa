@@ -11,6 +11,7 @@ import { mostrarWidgetImportacionEstudiantes } from '../utils/importar-estudiant
 import { mostrarWidgetImportacionProfesores, generarPasswordTemporal } from '../utils/importar-profesores.js'
 import { paginar } from '../utils/paginar.js'
 import { iniciarAsesorCursoDirector } from './asesor-curso-director.js'
+import { renderConfigSie } from './equivalencias-sie.js'
 import '../utils/centralizador-anual.js'
 import { exportarDetalleNotasExcel, exportarAsistenciasExcel } from '../utils/export-excel.js'
 import { obtenerDetalleDia, obtenerResumenDia, etiquetaEstado, textoLlegada } from '../utils/asistencia-materia.js'
@@ -19,7 +20,7 @@ import {
   TIPOS_NOVEDAD, hoyLocalISO, listarEstudiantesCurso, listarNovedades,
   guardarNovedad, eliminarNovedad, listarHistorialEstudiante, mensajeErrorNovedad,
 } from '../utils/novedades-asistencia.js'
-import { generarLibretaPDF, buildDoc } from '../utils/generar-libreta-pdf.js'
+import { generarLibretaPDF, buildDoc, cargarRangosSie, filtrarPorGradoSie } from '../utils/generar-libreta-pdf.js'
 import { cerrarGestionActual, desbloquearGestion, bloquearGestion, iniciarCierreConPromocion } from '../utils/gestion-cierre.js'
 import { calcularPromedioAnualLote } from '../utils/promedio-anual.js'
 import { notaOficial, fmtNota, tituloExacto } from '../utils/estado-notas.js'
@@ -36,6 +37,7 @@ window.abrirAsignarBeca = abrirAsignarBeca
 let perfil = null
 const POR_PAGINA = 20
 let paginaEst = 1
+let _reqEst = 0   // descarta respuestas viejas si el usuario cambia de filtro rápido
 let totalEst  = 0
 
 const POR_PAGINA_ASIS = 50
@@ -220,6 +222,12 @@ async function cargarEstudiantes() {
   const busqueda = document.getElementById('buscar-estudiante')?.value?.trim() ?? ''
   const cursoId  = document.getElementById('filtro-curso-est')?.value ?? ''
   const offset   = (paginaEst - 1) * POR_PAGINA
+  const miReq    = ++_reqEst
+  // Con un nivel elegido y "Todos los cursos": solo los cursos de ese nivel (los que lista el selector)
+  const nivelSel = document.getElementById('filtro-nivel-est')?.value ?? ''
+  const idsNivel = !cursoId && nivelSel
+    ? [...(document.getElementById('filtro-curso-est')?.options ?? [])].map(o => o.value).filter(Boolean)
+    : null
 
   let q = supabase.from('estudiantes')
     .select(`id, carnet, rude, curso_id,
@@ -230,6 +238,7 @@ async function cargarEstudiantes() {
     .order('usuarios(nombre_completo)', { ascending: true })
 
   if (cursoId) q = q.eq('curso_id', cursoId)
+  else if (idsNivel) q = q.in('curso_id', idsNivel.length ? idsNivel : ['00000000-0000-0000-0000-000000000000'])
     if (busqueda) {
     if (/\d/.test(busqueda)) {
       q = q.ilike('carnet', `%${busqueda}%`)
@@ -239,6 +248,7 @@ async function cargarEstudiantes() {
   }
 
   const { data, count, error } = await q
+  if (miReq !== _reqEst) return   // llegó tarde: ya hay otra búsqueda más nueva
   if (error) {
     console.warn('OR query falló, usando fallback:', error.message)
     let q2 = supabase.from('estudiantes')
@@ -246,7 +256,9 @@ async function cargarEstudiantes() {
         usuarios!inner(nombre_completo, email, activo),
         cursos(nombre_completo)`, { count: 'exact' })
     if (cursoId) q2 = q2.eq('curso_id', cursoId)
+    else if (idsNivel) q2 = q2.in('curso_id', idsNivel.length ? idsNivel : ['00000000-0000-0000-0000-000000000000'])
     const { data: dataAll, error: err2 } = await q2
+    if (miReq !== _reqEst) return
     if (err2) { toast('Error cargando estudiantes', 'error'); return }
     const term = busqueda.toLowerCase()
     const filtered = busqueda
@@ -1759,6 +1771,7 @@ async function renderConfigTab(tab) {
   const c = document.getElementById('config-contenido')
   if (tab === 'porteria') { await window.renderConfigPorteria?.(c); return }
   if (tab === 'recibos') { await renderConfigRecibos(c); return }
+  if (tab === 'sie') { await renderConfigSie(c); return }
 
   if (tab === 'colegio') {
     const { data: col } = await supabase.from('colegios').select('*').eq('id', perfil.colegio_id).single()
@@ -2643,7 +2656,7 @@ async function _generarLibretaBuffer(estudianteId, notasPreCargadas = null, colP
     if (!notasMap[n.materia_id]) notasMap[n.materia_id] = {}
     notasMap[n.materia_id][n.trimestre] = parseFloat(n.nota_final ?? 0)
   })
-  const docDef = buildDoc(est, col, materias, notasMap, periodos)
+  const docDef = buildDoc(est, col, filtrarPorGradoSie(materias, gradoNum, await cargarRangosSie()), notasMap, periodos)
   return new Promise((resolve) => {
     pdfMake.createPdf(docDef).getBuffer(buffer => resolve(buffer))
   })
