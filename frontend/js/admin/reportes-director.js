@@ -6,6 +6,7 @@ import { supabase }                         from '../config/supabase-config.js'
 import { Config }                            from '../config/config-app.js'
 import { toast, mostrarLoader, ocultarLoader } from '../utils/ui.js'
 import { escapeHtml } from '../utils/sanitize.js'
+import { renderEstadisticaFinal } from '../utils/estadistica-final.js'
 import { estadoTrimestre, promedioAnual, esAlerta, trimestreCerrado, notaOficial, fmtNota, tituloExacto } from '../utils/estado-notas.js'
 
 // ─── CONSTANTES ────────────────────────────────────────────────
@@ -79,7 +80,7 @@ function _recargarActivo() {
 
 function _cargarReporte(rep) {
   const { periodo, nivel } = _getFiltros()
-  if (periodo === 'anual' && rep !== 'semaforo') {
+  if (periodo === 'anual' && rep !== 'semaforo' && rep !== 'estadistica') {
     document.getElementById('rep-contenido').innerHTML =
       _empty('La vista Anual está disponible en el Semáforo de Riesgo. Para este reporte elige un trimestre.')
     return
@@ -89,10 +90,25 @@ function _cargarReporte(rep) {
     case 'excelencia':      return renderExcelencia(periodo, nivel)
     case 'semaforo':        return renderSemaforo(periodo, nivel)
     case 'rendimiento':     return renderRendimiento(periodo, nivel)
+    case 'estadistica':     return _renderEstadistica(nivel)
   }
 }
 
-// ─── QUERY BASE ────────────────────────────────────────────────
+// ─── ESTADÍSTICA FINAL (anual, no depende del trimestre elegido) ───
+async function _renderEstadistica(nivel) {
+  const cont = document.getElementById('rep-contenido')
+  cont.innerHTML = _loading()
+  mostrarLoader('Calculando estadística final...')
+  try {
+    await renderEstadisticaFinal(cont, nivel)
+  } catch (e) {
+    console.error(e)
+    cont.innerHTML = _error()
+  } finally {
+    ocultarLoader()
+  }
+}
+
 // ─── QUERY BASE ────────────────────────────────────────────────
 async function _getNotas(periodo, nivel) {
   const { data, error } = await supabase.rpc('reporte_notas_periodo', {

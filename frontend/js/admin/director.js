@@ -230,7 +230,7 @@ async function cargarEstudiantes() {
     : null
 
   let q = supabase.from('estudiantes')
-    .select(`id, carnet, rude, curso_id,
+    .select(`id, carnet, rude, curso_id, matricula, fecha_retiro, motivo_retiro,
       usuarios!inner(nombre_completo, email, activo),
       cursos(nombre_completo)`, { count: 'exact' })
     .eq('colegio_id', perfil.colegio_id)
@@ -252,7 +252,7 @@ async function cargarEstudiantes() {
   if (error) {
     console.warn('OR query falló, usando fallback:', error.message)
     let q2 = supabase.from('estudiantes')
-      .select(`id, carnet, rude, curso_id,
+      .select(`id, carnet, rude, curso_id, matricula, fecha_retiro, motivo_retiro,
         usuarios!inner(nombre_completo, email, activo),
         cursos(nombre_completo)`, { count: 'exact' })
     if (cursoId) q2 = q2.eq('curso_id', cursoId)
@@ -286,8 +286,9 @@ function _renderTablaEstudiantes(data, count) {
   }
 
   tbody.innerHTML = data.map(e => `
-    <tr>
-      <td><strong>${e.usuarios?.nombre_completo ?? '-'}</strong></td>
+    <tr${_esRetirado(e.matricula) ? ' style="opacity:.6;"' : ''}>
+      <td><strong>${escapeHTML(e.usuarios?.nombre_completo ?? '-')}</strong>${_esRetirado(e.matricula)
+        ? `<div><span class="badge badge-neutral" title="${escapeHTML(e.motivo_retiro ?? '')}">${escapeHTML(e.matricula)}${e.fecha_retiro ? ' · ' + escapeHTML(_fmtFechaCorta(e.fecha_retiro)) : ''}</span></div>` : ''}</td>
       <td><span class="font-mono text-sm">${e.carnet}</span>${e.rude ? `<div class="font-mono text-muted" style="font-size:11px;">RUDE ${escapeHTML(e.rude)}</div>` : ''}</td>
       <td>${e.cursos?.nombre_completo ?? '—'}</td>
       <td class="text-muted text-sm">${e.usuarios?.email ?? '-'}</td>
@@ -295,6 +296,7 @@ function _renderTablaEstudiantes(data, count) {
       <td>
         <div style="display:flex;gap:6px;">
           <button class="btn btn-secondary btn-sm" onclick="editarEstudiante('${e.id}')">Editar</button>
+          <button class="btn btn-secondary btn-sm" onclick="marcarMatriculaEst('${e.id}')" title="Retiro o no incorporado (estado del SIE)">Matrícula</button>
           <button class="btn btn-warning btn-sm" onclick="resetearContrasena('${e.id}','${e.carnet}','${(e.usuarios?.nombre_completo ?? '').replace(/'/g, "\\'")}','${e.usuarios?.email}')">Reset</button>
           <button class="btn btn-danger btn-sm" onclick="toggleEstudiante('${e.id}',${e.usuarios?.activo})">
             ${e.usuarios?.activo ? 'Desactivar' : 'Activar'}
@@ -323,6 +325,68 @@ function _renderTablaEstudiantes(data, count) {
       <button class="btn btn-secondary btn-sm" ${paginaEst >= totalPags ? 'disabled' : ''}
         onclick="cambiarPaginaEst(${paginaEst + 1})">Siguiente ›</button>
     </div>` : `<span class="text-sm text-muted">${totalEst} estudiante${totalEst !== 1 ? 's' : ''}</span>`
+  }
+}
+
+// -------------------------------------------------------
+// MATRÍCULA (estados del SIE): retiro y no incorporado
+// -------------------------------------------------------
+const ESTADOS_RETIRO = ['RETIRADO TRASLADO', 'RETIRADO ABANDONO', 'NO INCORPORADO']
+function _esRetirado(m) { return ESTADOS_RETIRO.includes(m) }
+function _fmtFechaCorta(f) { const [a, m, d] = String(f).split('-'); return d && m && a ? `${d}/${m}/${a}` : f }
+
+window.marcarMatriculaEst = async function(id) {
+  const { data: e, error } = await supabase.from('estudiantes')
+    .select('id, matricula, fecha_retiro, motivo_retiro, usuarios(nombre_completo)').eq('id', id).single()
+  if (error || !e) { toast('No se pudo cargar el estudiante', 'error'); return }
+
+  const hoy = new Date(); const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`
+  const opciones = ['EFECTIVO', ...ESTADOS_RETIRO]
+  const overlay = document.createElement('div')
+  overlay.className = 'cf-overlay'
+  overlay.innerHTML = `
+    <div class="cf-box" role="dialog" aria-modal="true" style="text-align:left;max-width:420px;">
+      <h3 class="cf-titulo" style="text-align:left;">Matrícula</h3>
+      <p class="cf-msg" style="text-align:left;margin-bottom:12px;"><strong>${escapeHTML(e.usuarios?.nombre_completo ?? '')}</strong></p>
+      <label class="form-label">Estado</label>
+      <select id="mat-estado" class="form-select" style="width:100%;margin-bottom:10px;">
+        ${opciones.map(o => `<option value="${o}" ${o === e.matricula ? 'selected' : ''}>${o}</option>`).join('')}
+      </select>
+      <div id="mat-extra">
+        <label class="form-label">Fecha</label>
+        <input id="mat-fecha" type="date" class="form-input" style="width:100%;margin-bottom:10px;" value="${e.fecha_retiro ?? hoyStr}" max="${hoyStr}">
+        <label class="form-label">Motivo (opcional)</label>
+        <input id="mat-motivo" type="text" class="form-input" maxlength="200" style="width:100%;" value="${escapeHTML(e.motivo_retiro ?? '')}" placeholder="Ej.: traslado a otra unidad educativa">
+      </div>
+      <p class="text-sm text-muted" style="margin-top:10px;">Un estudiante retirado o no incorporado sigue en la lista, pero ya no cuenta en los informes ni en la exportación al SIE. Usa el mismo estado que figura en el SIE.</p>
+      <div class="cf-acc">
+        <button type="button" id="mat-cancelar" class="cf-btn cf-btn-sec">Cancelar</button>
+        <button type="button" id="mat-guardar" class="cf-btn cf-btn-pri">Guardar</button>
+      </div>
+    </div>`
+  document.body.appendChild(overlay)
+  const sel = overlay.querySelector('#mat-estado')
+  const extra = overlay.querySelector('#mat-extra')
+  const sync = () => { extra.style.display = sel.value === 'EFECTIVO' ? 'none' : '' }
+  sync(); sel.onchange = sync
+  const teclas = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); cerrar() } }
+  const cerrar = () => { document.removeEventListener('keydown', teclas, true); overlay.remove() }
+  document.addEventListener('keydown', teclas, true)
+  overlay.onclick = ev => { if (ev.target === overlay) cerrar() }
+  overlay.querySelector('#mat-cancelar').onclick = cerrar
+  overlay.querySelector('#mat-guardar').onclick = async () => {
+    const btn = overlay.querySelector('#mat-guardar')
+    btn.disabled = true
+    const { data: r, error: err } = await supabase.rpc('marcar_matricula', {
+      p_estudiante_id: id,
+      p_matricula: sel.value,
+      p_fecha: sel.value === 'EFECTIVO' ? null : (overlay.querySelector('#mat-fecha').value || null),
+      p_motivo: sel.value === 'EFECTIVO' ? null : overlay.querySelector('#mat-motivo').value,
+    })
+    if (err || !r?.ok) { btn.disabled = false; toast(r?.error ?? 'No se pudo guardar', 'error'); return }
+    cerrar()
+    toast(sel.value === 'EFECTIVO' ? 'Estudiante vuelve a EFECTIVO' : `Marcado como ${sel.value}`, 'success')
+    cargarEstudiantes()
   }
 }
 

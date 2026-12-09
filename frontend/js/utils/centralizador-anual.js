@@ -59,13 +59,13 @@ async function _recolectar(cursoId, materiaId, soloCurso = false) {
     // paralelos), igual que su pestaña Calificaciones. Director (soloCurso = true): solo el paralelo elegido.
     let q = supabase.from('inscripciones_tecnicas')
       .select('estudiante_id, estudiantes!inner(id, curso_id, usuarios(nombre_completo))')
-      .eq('materia_id', materiaId).eq('activo', true)
+      .eq('materia_id', materiaId).eq('activo', true).neq('estudiantes.estado', 'retirado')
     q = soloCurso ? q.eq('curso_id', cursoId) : q.in('estudiantes.curso_id', await cursosDelGrado(cursoId))
     const { data } = await q
     estudiantes = (data ?? []).map(i => ({ id: i.estudiante_id, nombre: i.estudiantes?.usuarios?.nombre_completo ?? '' }))
   } else {
     const { data } = await supabase.from('estudiantes')
-      .select('id, usuarios(nombre_completo)').eq('curso_id', cursoId)
+      .select('id, usuarios(nombre_completo)').eq('curso_id', cursoId).neq('estado', 'retirado')
     estudiantes = (data ?? []).map(e => ({ id: e.id, nombre: e.usuarios?.nombre_completo ?? '' }))
   }
   estudiantes.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))

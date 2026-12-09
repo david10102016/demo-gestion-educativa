@@ -78,12 +78,14 @@ async function _materiasEsperadasPorCurso(curso, materiasDelNivelCache) {
 }
 
 // ── Carga y cálculo ──
-async function _cargarDatos() {
+// Exportado: la Estadística final (reportes del director) usa exactamente este
+// mismo cálculo, así nunca muestra un promovido/reprobado distinto al de la promoción.
+export async function calcularResultadosPromocion(colegioId) {
   // 1. Cursos activos del colegio
   const { data: cursos, error: errCursos } = await supabase
     .from('cursos')
     .select('id, nivel, grado, paralelo, nombre_completo, colegio_id, activo')
-    .eq('colegio_id', _colegioId)
+    .eq('colegio_id', colegioId)
     .eq('activo', true)
     .order('nivel').order('grado').order('paralelo')
   if (errCursos) throw errCursos
@@ -94,14 +96,13 @@ async function _cargarDatos() {
   const { data: estudiantes, error: errEst } = await supabase
     .from('estudiantes')
     .select('id, carnet, curso_id, colegio_id, estado, usuarios!inner(nombre_completo)')
-    .eq('colegio_id', _colegioId)
+    .eq('colegio_id', colegioId)
     .eq('estado', 'activo')
     .not('curso_id', 'is', null)
   if (errEst) throw errEst
 
   if (!estudiantes?.length) {
-    _grupos = []
-    return
+    return { cursos: cursos ?? [], cursosPorId, estudiantes: [], resultados: {} }
   }
 
   // 3. Inscripciones técnicas activas de estos estudiantes -- para saber
@@ -175,6 +176,16 @@ async function _cargarDatos() {
     resultados[est.id] = algunaReprobada
       ? { resultado: 'reprobado', motivo: null }
       : { resultado: 'aprobado', motivo: null }
+  }
+
+  return { cursos, cursosPorId, estudiantes, resultados }
+}
+
+async function _cargarDatos() {
+  const { cursos, cursosPorId, estudiantes, resultados } = await calcularResultadosPromocion(_colegioId)
+  if (!estudiantes.length) {
+    _grupos = []
+    return
   }
 
   // 6. Curso destino sugerido para cada aprobado

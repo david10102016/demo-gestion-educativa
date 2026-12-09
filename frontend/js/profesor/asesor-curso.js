@@ -16,6 +16,18 @@ import { MESES, LETRA, pad, rangoMes, htmlBarraMes, htmlGrilla, htmlDetalleMarca
 import { cargarDatosLibretas, descargarLibretaEstudiante, descargarLibretasCurso } from '../utils/libretas-curso.js'
 import { prepararCursoSie, descargarExcelSie } from '../utils/exportar-sie.js'
 
+// Íconos SVG (sin emojis en la interfaz)
+const _svg = (d, w = 16) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none">${d}</svg>`
+const IC = {
+  notas: _svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  asistencia: _svg('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/>'),
+  libreta: _svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/>'),
+  reloj: _svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 14),
+  ok: _svg('<path d="M5 12l5 5L20 7"/>', 14),
+  alerta: _svg('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>', 14),
+  bajar: _svg('<path d="M12 4v12M6 11l6 6 6-6M4 20h16"/>'),
+  recargar: _svg('<path d="M20 12a8 8 0 1 1-2.3-5.7L20 8"/><path d="M20 3v5h-5"/>', 14),
+}
 const IDS = { titulo: 'as-titulo', mes: 'as-mes', resultado: 'as-resultado', detalle: 'as-detalle' }
 const COLOR = {
   'parcial-bajo': ['#fee2e2', '#b91c1c'],
@@ -62,7 +74,7 @@ window.cargarAsesorCurso = function () {
       <div class="text-sm text-muted">Gestión ${_curso.anio} · Vista de solo lectura: no puedes modificar notas ni asistencia.</div>
     </div>
     <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
-      ${[['notas', '📊 Notas'], ['asistencia', '🗓️ Asistencia'], ['libretas', '📄 Libretas']].map(([k, t]) =>
+      ${[['notas', `${IC.notas} Notas`], ['asistencia', `${IC.asistencia} Asistencia`], ['libretas', `${IC.libreta} Libretas`]].map(([k, t]) =>
         `<button type="button" class="btn ${k === _tab ? 'btn-primary' : 'btn-secondary'}" onclick="window._asTab('${k}')">${t}</button>`).join('')}
     </div>
     <div id="asesor-tab"></div>`
@@ -216,7 +228,7 @@ function _pintarNotas(soloTabla = false) {
         </select>
         <button type="button" class="btn btn-primary btn-sm" onclick="window._asPdfNotas()">Imprimir PDF</button>
         <button type="button" class="btn btn-secondary btn-sm" onclick="window._asExportarSie()" title="Excel con el formato para cargar al SIE (solo trimestre cerrado)">Exportar para el SIE</button>
-        <span class="text-sm text-muted">Actualizado a las ${hh} · <button type="button" class="btn btn-secondary btn-sm" onclick="window._asRecargarNotas()">↻ Actualizar</button></span>
+        <span class="text-sm text-muted">Actualizado a las ${hh} · <button type="button" class="btn btn-secondary btn-sm" onclick="window._asRecargarNotas()">${IC.recargar} Actualizar</button></span>
       </div>
     </div>
     ${_htmlEstadoSie()}
@@ -286,17 +298,17 @@ function _htmlEstadoSie() {
 
     if (!cerrado) {                         // trimestre en curso (el activo)
       const nCon = totMat - sinNotas.length
-      if (!nCon) lineas.push(`<div>⏳ <b>${nombreT}:</b> en curso · aún sin notas en ninguna materia</div>`)
-      else if (nCon < totMat) lineas.push(`<div>⏳ <b>${nombreT}:</b> en curso · ${nCon} de ${totMat} materias con notas: ${nombres(lista.filter(x => x.conNota))}</div>`)
-      else lineas.push(`<div>⏳ <b>${nombreT}:</b> en curso · todas las materias con notas · se completa al cierre (Ser y Autoevaluación)</div>`)
+      if (!nCon) lineas.push(`<div>${IC.reloj} <b>${nombreT}:</b> en curso · aún sin notas en ninguna materia</div>`)
+      else if (nCon < totMat) lineas.push(`<div>${IC.reloj} <b>${nombreT}:</b> en curso · ${nCon} de ${totMat} materias con notas: ${nombres(lista.filter(x => x.conNota))}</div>`)
+      else lineas.push(`<div>${IC.reloj} <b>${nombreT}:</b> en curso · todas las materias con notas · se completa al cierre (Ser y Autoevaluación)</div>`)
       continue
     }
     if (completas.length === totMat && totMat) {
-      lineas.push(`<div style="color:#166534;">✓ <b>${nombreT}:</b> listo para el SIE · ${totMat} materias con sus 4 dimensiones</div>`)
+      lineas.push(`<div style="color:#166534;">${IC.ok} <b>${nombreT}:</b> listo para el SIE · ${totMat} materias con sus 4 dimensiones</div>`)
       continue
     }
     if (sinNotas.length === totMat) {
-      lineas.push(`<div>⚠️ <b>${nombreT}:</b> sin notas en el sistema · no listo para el SIE</div>`)
+      lineas.push(`<div>${IC.alerta} <b>${nombreT}:</b> sin notas en el sistema · no listo para el SIE</div>`)
       continue
     }
     const partes = []
@@ -308,8 +320,8 @@ function _htmlEstadoSie() {
       partes.push(`${escapeHtml(x.nombre)}: ${det.join(', ')}`)
     }
     if (sinNotas.length) partes.push(sinNotas.length <= 3 ? `sin notas: ${nombres(sinNotas)}` : `${sinNotas.length} materias sin notas`)
-        const listaOk = completas.length ? ` (✓ ${nombres(completas)})` : ''
-    lineas.push(`<div style="color:#b45309;">⚠️ <b>${nombreT}:</b> no listo · ${completas.length} de ${totMat} materias completas${listaOk} · ${partes.join(' · ')}</div>`)
+        const listaOk = completas.length ? ` (${nombres(completas)})` : ''
+    lineas.push(`<div style="color:#b45309;">${IC.alerta} <b>${nombreT}:</b> no listo · ${completas.length} de ${totMat} materias completas${listaOk} · ${partes.join(' · ')}</div>`)
   }
   if (!lineas.length) return ''
   return `<div class="card" style="padding:10px 14px;margin-bottom:10px;font-size:13px;line-height:1.6;">
@@ -510,11 +522,11 @@ async function _tabLibretas() {
   const filas = _libr.estudiantes.map((e, i) => `<tr>
     <td style="padding:6px 8px;">${i + 1}</td><td style="padding:6px 8px;">${escapeHtml(e.nombre_completo)}</td>
     <td style="padding:6px 8px;">${escapeHtml(e.carnet ?? '')}</td>
-    <td style="padding:6px 8px;text-align:right;"><button type="button" class="btn btn-secondary btn-sm" data-id="${escapeHtml(e.id)}" onclick="window._asLibreta(this.dataset.id)">📄 PDF</button></td></tr>`).join('')
+    <td style="padding:6px 8px;text-align:right;"><button type="button" class="btn btn-secondary btn-sm" data-id="${escapeHtml(e.id)}" onclick="window._asLibreta(this.dataset.id)">${IC.libreta} PDF</button></td></tr>`).join('')
   cont.innerHTML = `
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
       <div class="text-sm text-muted">${_libr.estudiantes.length} estudiantes · la libreta muestra los trimestres con notas y marca el promedio "En curso" mientras falten.</div>
-      <button type="button" id="as-zip" class="btn btn-primary" onclick="window._asLibretasZip()">⬇️ Todas las libretas (ZIP)</button>
+      <button type="button" id="as-zip" class="btn btn-primary" onclick="window._asLibretasZip()">${IC.bajar} Todas las libretas (ZIP)</button>
     </div>
     <div class="card" style="padding:0;"><div class="table-wrapper"><table style="width:100%;font-size:13px;">
       <thead><tr><th style="padding:6px 8px;">#</th><th style="padding:6px 8px;text-align:left;">Estudiante</th><th style="padding:6px 8px;text-align:left;">Carnet</th><th></th></tr></thead>

@@ -245,7 +245,7 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
       }),
       fetchConCache({
         key: `junta-estudiantes:${cursoIds.join(',')}`, colegioId, usuarioId,
-        run: () => supabase.from('estudiantes').select('id, usuarios(nombre_completo), curso_id').in('curso_id', cursoIds),
+        run: () => supabase.from('estudiantes').select('id, usuarios(nombre_completo), curso_id').in('curso_id', cursoIds).neq('estado', 'retirado'),
       }),
     ])
     huboOffline = huboOffline || rMaterias.offline || rCursos.offline || rEstsRaw.offline

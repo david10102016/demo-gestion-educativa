@@ -234,6 +234,7 @@ import { cursosDelGrado } from './tecnica-grado.js'
             .select('estudiante_id, estudiantes!inner(id, curso_id, usuarios(nombre_completo))')
             .eq('materia_id', materiaId)
             .eq('activo', true)
+            .neq('estudiantes.estado', 'retirado')
             .in('estudiantes.curso_id', await cursosDelGrado(cursoId))
           return {
             data: (data ?? []).map(i => ({ id: i.estudiante_id, usuarios: i.estudiantes?.usuarios })),
@@ -243,6 +244,7 @@ import { cursosDelGrado } from './tecnica-grado.js'
         return supabase.from('estudiantes')
           .select('id, usuarios(nombre_completo)')
           .eq('curso_id', cursoId)
+          .neq('estado', 'retirado')
       },
     })
     huboOffline = huboOffline || rEsts.offline

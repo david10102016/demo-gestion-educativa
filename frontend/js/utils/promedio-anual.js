@@ -225,32 +225,55 @@ async function _fetchAllPaginado(queryBuilder, ordenCol) {
 export async function calcularPromedioAnualLote(estudianteIds, materiaIds = null) {
   if (!estudianteIds?.length) return {}
 
-  let queryNotas = supabase
-    .from('notas_finales')
-    .select('estudiante_id, materia_id, materia, trimestre, nota_final')
-    .in('estudiante_id', estudianteIds)
-  if (materiaIds?.length) queryNotas = queryNotas.in('materia_id', materiaIds)
+  // Una sola llamada a la base (migración 141). Si falla (función no aplicada,
+  // error de red), se usa la forma anterior: dos consultas paginadas.
+  let data = null, notasReales = null, rpcOk = false
+  const { data: lote, error: errLote } = await supabase.rpc('notas_anuales_lote', {
+    p_estudiantes: estudianteIds,
+    p_materias: materiaIds?.length ? materiaIds : null,
+  })
+  if (!errLote && Array.isArray(lote)) {
+    data = lote
+    rpcOk = true
+  } else {
+    if (errLote) console.warn('notas_anuales_lote no disponible, usando consulta paginada:', errLote.message)
+    let queryNotas = supabase
+      .from('notas_finales')
+      .select('estudiante_id, materia_id, materia, trimestre, nota_final')
+      .in('estudiante_id', estudianteIds)
+    if (materiaIds?.length) queryNotas = queryNotas.in('materia_id', materiaIds)
 
-  let queryNotasReales = supabase
-    .from('notas')
-    .select('estudiante_id, actividad_id, actividades!inner(materia_id, trimestre)')
-    .in('estudiante_id', estudianteIds)
-  if (materiaIds?.length) queryNotasReales = queryNotasReales.in('actividades.materia_id', materiaIds)
+    let queryNotasReales = supabase
+      .from('notas')
+      .select('estudiante_id, actividad_id, actividades!inner(materia_id, trimestre)')
+      .in('estudiante_id', estudianteIds)
+    if (materiaIds?.length) queryNotasReales = queryNotasReales.in('actividades.materia_id', materiaIds)
 
-  const [{ data, error }, { data: notasReales, error: error2 }] = await Promise.all([
-    _fetchAllPaginado(queryNotas, 'estudiante_id'),
-    _fetchAllPaginado(queryNotasReales, 'estudiante_id')
-  ])
-  if (error) console.error('calcularPromedioAnualLote notas_finales:', error)
-  if (error2) console.error('calcularPromedioAnualLote notas:', error2)
+    const [{ data: dataPag, error }, { data: notasPag, error: error2 }] = await Promise.all([
+      _fetchAllPaginado(queryNotas, 'estudiante_id'),
+      _fetchAllPaginado(queryNotasReales, 'estudiante_id')
+    ])
+    if (error) console.error('calcularPromedioAnualLote notas_finales:', error)
+    if (error2) console.error('calcularPromedioAnualLote notas:', error2)
+    data = dataPag
+    notasReales = notasPag
+  }
 
   const trimSetPorEst = {}
-  for (const n of (notasReales ?? [])) {
-    const mat = n.actividades?.materia_id
-    const tri = n.actividades?.trimestre
-    if (!mat || !tri) continue
-    if (!trimSetPorEst[n.estudiante_id]) trimSetPorEst[n.estudiante_id] = new Set()
-    trimSetPorEst[n.estudiante_id].add(`${mat}_${tri}`)
+  if (rpcOk) {
+    // La función ya devuelve solo los trimestres con al menos una nota real
+    for (const n of data) {
+      if (!trimSetPorEst[n.estudiante_id]) trimSetPorEst[n.estudiante_id] = new Set()
+      trimSetPorEst[n.estudiante_id].add(`${n.materia_id}_${n.trimestre}`)
+    }
+  } else {
+    for (const n of (notasReales ?? [])) {
+      const mat = n.actividades?.materia_id
+      const tri = n.actividades?.trimestre
+      if (!mat || !tri) continue
+      if (!trimSetPorEst[n.estudiante_id]) trimSetPorEst[n.estudiante_id] = new Set()
+      trimSetPorEst[n.estudiante_id].add(`${mat}_${tri}`)
+    }
   }
 
   const porEstudiante = {}
