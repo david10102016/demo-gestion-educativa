@@ -108,7 +108,7 @@ function _renderFormulario() {
           <strong style="font-size:12px;color:#1e40af;">Comentario del director:</strong>
           <div id="bit-observacion-director-texto" style="font-size:13px;margin-top:4px;"></div>
         </div>
-        <button class="btn btn-primary" id="bit-btn-guardar" onclick="window._bitacoraGuardar()">💾 Guardar registro</button>
+        <button class="btn btn-primary" id="bit-btn-guardar" onclick="window._bitacoraGuardar()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7M8 21v-7h8v7"/></svg> Guardar registro</button>
       </div>
     </div>
 
@@ -118,7 +118,7 @@ function _renderFormulario() {
         <div><label>Desde</label><input type="date" id="bit-hist-desde"></div>
         <div><label>Hasta</label><input type="date" id="bit-hist-hasta" value="${fechaLocal()}"></div>
         <button class="btn" onclick="window._bitacoraFiltrarHistorial()">Filtrar</button>
-        <button class="btn btn-amarillo" onclick="window._bitacoraExportar()">📊 Exportar Excel</button>
+        <button class="btn btn-amarillo" onclick="window._bitacoraExportar()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Exportar Excel</button>
       </div>
       <div id="bit-historial-tabla"></div>
     </div>
@@ -240,7 +240,7 @@ function _renderHistorial() {
   const cont = document.getElementById('bit-historial-tabla')
   if (!cont) return
   if (!_historial.length) {
-    cont.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📔</div><div class="empty-state-title">Sin registros en este rango de fechas</div></div>`
+    cont.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 4h6a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3"/><path d="M20 4v15h-7"/></svg></div><div class="empty-state-title">Sin registros en este rango de fechas</div></div>`
     return
   }
   cont.innerHTML = `
@@ -256,7 +256,7 @@ function _renderHistorial() {
             <td>${escapeHTML(h.materia?.nombre)}</td>
             <td>${escapeHTML(h.tema)}</td>
             <td>${escapeHTML(h.tipo_actividad)}</td>
-            <td>${h.estado === 'culminado' ? '✅ Terminado' : '⏳ Pendiente'}</td>
+            <td>${h.estado === 'culminado' ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg> Terminado' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Pendiente'}</td>
             <td>${escapeHTML(h.observacion_director) || '—'}</td>
           </tr>
         `).join('')}

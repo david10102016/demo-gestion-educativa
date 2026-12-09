@@ -281,7 +281,7 @@ function _renderTablaEstudiantes(data, count) {
   const tbody = document.getElementById('tabla-estudiantes')
 
   if (!data?.length) {
-    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-state-icon">👤</div><div class="empty-state-title">No hay estudiantes</div></div></td></tr>`
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div><div class="empty-state-title">No hay estudiantes</div></div></td></tr>`
     return
   }
 
@@ -306,7 +306,7 @@ function _renderTablaEstudiantes(data, count) {
       <td>
         <button class="btn btn-secondary btn-sm" onclick="verLibretaEstudiante('${e.id}','${(e.usuarios?.nombre_completo ?? '').replace(/'/g, "\\'")}')"
           title="Ver libreta de calificaciones">
-          📋 Libreta
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg> Libreta
         </button>
       </td>
     </tr>`).join('')
@@ -596,7 +596,7 @@ async function cargarProfesores() {
   }))
   const tbody = document.getElementById('tabla-profesores')
   if (!dataFinal?.length) {
-    tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="empty-state-icon">👨‍🏫</div><div class="empty-state-title">No hay profesores registrados</div></div></td></tr>`
+    tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.3 2.2 4 5"/></svg></div><div class="empty-state-title">No hay profesores registrados</div></div></td></tr>`
     return
   }
   tbody.innerHTML = dataFinal.map(p => {
@@ -805,11 +805,11 @@ window.togglePasswordProf = function() {
   if (!input || !btn) return
   if (input.type === 'password') {
     input.type = 'text'
-    btn.textContent = '🙈'
+    btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'
     btn.title = 'Ocultar contraseña'
   } else {
     input.type = 'password'
-    btn.textContent = '👁️'
+    btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
     btn.title = 'Mostrar contraseña'
   }
 }
@@ -1123,7 +1123,7 @@ window.cargarCalificaciones = async function() {
   const card = document.getElementById('card-calificaciones')
   if (!estIds.length) {
     ocultarLoader()
-    card.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📊</div><div class="empty-state-title">Sin estudiantes en este curso</div></div>`
+    card.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><div class="empty-state-title">Sin estudiantes en este curso</div></div>`
     return
   }
 
@@ -1135,7 +1135,7 @@ window.cargarCalificaciones = async function() {
     .order('estudiante', { ascending: true })
 
   if (error || !data?.length) {
-    card.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📊</div><div class="empty-state-title">Sin datos para este período</div></div>`
+    card.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><div class="empty-state-title">Sin datos para este período</div></div>`
     ocultarLoader(); return
   }
 
@@ -1145,8 +1145,8 @@ window.cargarCalificaciones = async function() {
   card.innerHTML = `
     <div style="display:flex;justify-content:flex-end;padding:12px 16px;border-bottom:1px solid var(--color-border);gap:10px;">
       <button class="btn btn-amarillo btn-sm" onclick="window.exportarResumenNotasDir()">Exportar resumen Excel</button>
-      <button class="btn btn-secondary btn-sm" onclick="window.verPromedioAnualDir()">📊 Promedio Anual</button>
-      <button class="btn btn-secondary btn-sm" onclick="window.centralizadorDirPDF()" title="Boletín centralizador con los trimestres, en PDF">📄 Centralizador PDF</button>
+      <button class="btn btn-secondary btn-sm" onclick="window.verPromedioAnualDir()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Promedio Anual</button>
+      <button class="btn btn-secondary btn-sm" onclick="window.centralizadorDirPDF()" title="Boletín centralizador con los trimestres, en PDF">Centralizador PDF</button>
     </div>
     <div class="table-wrapper"><table>
     <thead><tr><th>N°</th><th>Estudiante</th>${headers}</tr></thead>
@@ -1327,7 +1327,7 @@ window.cargarAsistenciasDir = async function() {
     return
   }
   if (!data?.length) {
-    card.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-title">Sin registros en ese período</div></div>`
+    card.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></div><div class="empty-state-title">Sin registros en ese período</div></div>`
     ocultarLoader(); return
   }
 
@@ -1489,7 +1489,7 @@ function _renderNovedadesDir() {
   const est  = window._novDir
   if (!card || !est) return
   if (!est.filas.length) {
-    card.innerHTML = `<div class="empty-state"><div class="empty-state-icon">👥</div><div class="empty-state-title">Este curso no tiene estudiantes activos</div></div>`
+    card.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.3 2.2 4 5"/></svg></div><div class="empty-state-title">Este curso no tiene estudiantes activos</div></div>`
     return
   }
   const fechaStr = new Date(est.fecha + 'T12:00:00').toLocaleDateString('es-BO', {
@@ -1782,7 +1782,7 @@ window.verResultadosEval = async function(evalId) {
                     const stats = info.promediosPregunta[p.id]
                     const promedio = stats?.promedio ?? 0
                     const escalaColor = promedio >= 4 ? '#16a34a' : promedio >= 3 ? '#f59e0b' : '#dc2626'
-                    const escalaLabel = promedio >= 4 ? '✓ Excelente' : promedio >= 3 ? '⚠ Bueno' : '✗ Necesita mejorar'
+                    const escalaLabel = promedio >= 4 ? 'Excelente' : promedio >= 3 ? 'Bueno' : 'Necesita mejorar'
                     return '<tr style="border-bottom:1px solid var(--color-border);">' +
                       '<td style="padding:10px;"><span style="font-weight:500;">' + p.texto + '</span></td>' +
                       '<td style="text-align:center;padding:10px;"><span style="font-size:16px;font-weight:700;color:' + escalaColor + ';">' + promedio + '</span><div style="font-size:11px;color:var(--color-text-3);">/4</div></td>' +
@@ -1905,7 +1905,7 @@ async function renderConfigTab(tab) {
     </div>
 
     <div class="card" style="margin-top:16px;">
-      <div class="card-title">📎 Entrega digital de tareas</div>
+      <div class="card-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg> Entrega digital de tareas</div>
       <p class="text-sm text-muted" style="margin-bottom:16px;">
         Activa si los estudiantes deben adjuntar archivos (PDF, JPG, PNG) como entrega de actividades.
         El profesor verá las entregas en cada tarjeta de actividad.
@@ -1928,13 +1928,13 @@ async function renderConfigTab(tab) {
           </span>
         </div>
         <span id="label-entrega-tareas" style="font-weight:500;">
-          ${Config.permiteEntregaTareas ? '✅ Entrega digital activa' : 'Entrega digital desactivada'}
+          ${Config.permiteEntregaTareas ? 'Entrega digital activa' : 'Entrega digital desactivada'}
         </span>
       </label>
     </div>
 
     <div class="card" style="margin-top:16px;">
-      <div class="card-title">🏫 Carreras técnicas especializadas</div>
+      <div class="card-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5M12 9h.01"/></svg> Carreras técnicas especializadas</div>
       <p class="text-sm text-muted" style="margin-bottom:16px;">
         Activa si el colegio ofrece especialidades técnicas (Sistemas Informáticos, Gastronomía, etc.)
         para 4to, 5to y 6to de Secundaria. Al desactivar, esos grados vuelven a llevar
@@ -1957,13 +1957,13 @@ async function renderConfigTab(tab) {
           </span>
         </div>
         <span id="label-carreras-tecnicas" style="font-weight:500;">
-          ${Config.usaCarrerasTecnicas ? '✅ Carreras técnicas activas' : 'Carreras técnicas desactivadas'}
+          ${Config.usaCarrerasTecnicas ? 'Carreras técnicas activas' : 'Carreras técnicas desactivadas'}
         </span>
       </label>
     </div>
 
     <div class="card" style="margin-top:16px;">
-      <div class="card-title">📅 ${Config.nombrePeriodo} activo</div>
+      <div class="card-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg> ${Config.nombrePeriodo} activo</div>
       <p class="text-sm text-muted" style="margin-bottom:16px;">
         Los profesores solo podrán crear actividades y registrar notas en el período seleccionado.
       </p>
@@ -1973,7 +1973,7 @@ async function renderConfigTab(tab) {
             id="btn-trimestre-${p.numero}"
             class="btn ${trimestreActivo === p.numero ? 'btn-primary' : 'btn-secondary'}"
             onclick="cambiarTrimestreActivo(${p.numero})">
-            ${trimestreActivo === p.numero ? '✅ ' : ''}${p.nombre}
+            ${trimestreActivo === p.numero ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg> ' : ''}${p.nombre}
           </button>`).join('')}
       </div>
       <p class="text-sm" style="margin-top:12px;color:var(--color-text-muted);">
@@ -2344,7 +2344,7 @@ window.toggleCarrerasTecnicas = async function(activo) {
   const label  = document.getElementById('label-carreras-tecnicas')
   const slider = document.getElementById('toggle-ct-slider')
   const thumb  = slider?.querySelector('span')
-  if (label)  label.textContent  = activo ? '✅ Carreras técnicas activas' : 'Carreras técnicas desactivadas'
+  if (label)  label.textContent  = activo ? 'Carreras técnicas activas' : 'Carreras técnicas desactivadas'
   if (slider) slider.style.background = activo ? 'var(--color-primary)' : '#ccc'
   if (thumb)  thumb.style.left = activo ? '24px' : '4px'
   toast(activo ? 'Carreras técnicas activadas' : 'Carreras técnicas desactivadas', 'success')
@@ -2377,7 +2377,7 @@ window.toggleEntregaTareas = async function(activo) {
   const label  = document.getElementById('label-entrega-tareas')
   const slider = document.getElementById('toggle-et-slider')
   const thumb  = slider?.querySelector('span')
-  if (label)  label.textContent  = activo ? '✅ Entrega digital activa' : 'Entrega digital desactivada'
+  if (label)  label.textContent  = activo ? 'Entrega digital activa' : 'Entrega digital desactivada'
   if (slider) slider.style.background = activo ? 'var(--color-primary)' : '#ccc'
   if (thumb)  thumb.style.left = activo ? '24px' : '4px'
   toast(activo ? 'Entrega digital activada' : 'Entrega digital desactivada', 'success')
@@ -2469,7 +2469,7 @@ window.resetearContrasena = async function(id, carnet, nombre, email) {
     })
     overlay.innerHTML = `
       <div style="background:#fff;border-radius:16px;padding:28px;max-width:400px;width:100%;box-shadow:0 25px 50px rgba(0,0,0,0.25);">
-        <h3 style="margin:0 0 6px;font-size:1.1rem;font-weight:700;color:#0f172a;">✅ Contraseña reseteada</h3>
+        <h3 style="margin:0 0 6px;font-size:1.1rem;font-weight:700;color:#0f172a;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg> Contraseña reseteada</h3>
         <p style="margin:0 0 20px;font-size:0.85rem;color:#64748b;">Las nuevas credenciales del estudiante son:</p>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;margin-bottom:20px;">
           <div style="margin-bottom:10px;">
@@ -2510,7 +2510,7 @@ window.resetearContrasenaProfesor = async function(id, nombre, email) {
     })
     overlay.innerHTML = `
       <div style="background:#fff;border-radius:16px;padding:28px;max-width:420px;width:100%;box-shadow:0 25px 50px rgba(0,0,0,0.25);">
-        <h3 style="margin:0 0 6px;font-size:1.1rem;font-weight:700;color:#0f172a;">✅ Contraseña reseteada</h3>
+        <h3 style="margin:0 0 6px;font-size:1.1rem;font-weight:700;color:#0f172a;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg> Contraseña reseteada</h3>
         <p style="margin:0 0 16px;font-size:0.85rem;color:#64748b;">Credenciales temporales de <strong>${escapeHTML(nombre)}</strong>:</p>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;margin-bottom:12px;">
           <div style="margin-bottom:10px;">
@@ -2522,7 +2522,7 @@ window.resetearContrasenaProfesor = async function(id, nombre, email) {
             <div style="font-family:monospace;font-size:18px;color:#4f46e5;font-weight:700;letter-spacing:1px;">${nueva}</div>
           </div>
         </div>
-        <p style="margin:0 0 16px;font-size:12px;color:#92400e;background:#fef3c7;border-radius:8px;padding:8px 10px;">⚠ Solo se muestra ahora. Cópiala o anótala antes de cerrar. El profesor puede cambiarla desde su panel.</p>
+        <p style="margin:0 0 16px;font-size:12px;color:#92400e;background:#fef3c7;border-radius:8px;padding:8px 10px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg> Solo se muestra ahora. Cópiala o anótala antes de cerrar. El profesor puede cambiarla desde su panel.</p>
         <div style="display:flex;gap:8px;">
           <button id="btn-copiar-reset-prof" style="flex:1;padding:10px;background:#f1f5f9;color:#374151;border:none;border-radius:10px;font-weight:600;cursor:pointer;">Copiar contraseña</button>
           <button id="btn-cerrar-reset-prof" style="flex:1;padding:10px;background:#4f46e5;color:#fff;border:none;border-radius:10px;font-weight:600;cursor:pointer;">Cerrar</button>
@@ -2568,7 +2568,7 @@ window.cambiarTrimestreActivo = async function(numero) {
       const btn = document.getElementById(`btn-trimestre-${p.numero}`)
       if (btn) {
         btn.className = `btn ${p.numero === numero ? 'btn-primary' : 'btn-secondary'}`
-        btn.innerHTML = `${p.numero === numero ? '✅ ' : ''}${p.nombre}`
+        btn.innerHTML = `${p.numero === numero ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg> ' : ''}${p.nombre}`
       }
     })
     const lbl = document.getElementById('label-trimestre-activo')

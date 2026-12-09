@@ -123,7 +123,7 @@ export function htmlDetalleMarca(estudiante, fecha, celda, textoVacio = 'Sin obs
     <div class="card" style="padding:12px 16px;">
       <strong>${escapeHtml(estudiante?.nombre ?? '')}</strong> · ${d}/${m}/${y} ·
       <strong>${celda?.l ? NOMBRE_ESTADO[celda.l] : 'Sin registrar'}</strong>
-      ${celda?.qr ? `<div class="text-sm" style="margin-top:4px;font-weight:600;color:#0369a1;">⏱ ${escapeHtml(celda.qr)}</div>` : ''}
+      ${celda?.qr ? `<div class="text-sm" style="margin-top:4px;font-weight:600;color:#0369a1;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> ${escapeHtml(celda.qr)}</div>` : ''}
       <div class="text-sm text-muted" style="margin-top:4px;">${celda?.obs ? escapeHtml(celda.obs) : textoVacio}</div>
     </div>`
 }

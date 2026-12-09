@@ -417,7 +417,7 @@ export function mostrarReporteImportacion(rep) {
   }
   if (rep.rubricaSinDesglose.length) {
     html += `<div style="margin-top:12px;padding:10px;background:#fef3c7;border-radius:8px;font-size:12px;color:#92400e;">
-      ⚠ Estas actividades tienen rúbrica y sus notas se cargaron sin desglose por criterios:
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg> Estas actividades tienen rúbrica y sus notas se cargaron sin desglose por criterios:
       <strong>${rep.rubricaSinDesglose.map(escapeHtml).join(', ')}</strong>.
       Si quieres el detalle, califícalas desde la web.</div>`
   }

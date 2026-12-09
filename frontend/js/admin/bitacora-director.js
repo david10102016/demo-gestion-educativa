@@ -50,7 +50,7 @@ function _renderShell() {
         <div><label>Desde</label><input type="date" id="bd-hist-desde" value="${fechaLocal()}"></div>
         <div><label>Hasta</label><input type="date" id="bd-hist-hasta" value="${fechaLocal()}"></div>
         <button class="btn" onclick="window._bdFiltrarHistorial()">Filtrar</button>
-        <button class="btn btn-amarillo" onclick="window._bdExportar()">📊 Exportar Excel</button>
+        <button class="btn btn-amarillo" onclick="window._bdExportar()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Exportar Excel</button>
       </div>
       <div id="bd-historial-tabla"></div>
     </div>
@@ -146,14 +146,14 @@ async function _cargarHistorial() {
 function _chipTardio(h) {
   const fechaCarga = fechaLocal(new Date(h.created_at))
   if (fechaCarga === h.fecha) return ''
-  return `<div style="margin-top:3px;"><span style="background:#fef3c7;color:#92400e;font-size:11px;font-weight:600;padding:2px 7px;border-radius:20px;">⚠ Cargado el ${fechaCarga}</span></div>`
+  return `<div style="margin-top:3px;"><span style="background:#fef3c7;color:#92400e;font-size:11px;font-weight:600;padding:2px 7px;border-radius:20px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg> Cargado el ${fechaCarga}</span></div>`
 }
 
 function _renderHistorial() {
   const cont = document.getElementById('bd-historial-tabla')
   if (!cont) return
   if (!_historialColegio.length) {
-    cont.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📔</div><div class="empty-state-title">Sin registros en este rango de fechas</div></div>`
+    cont.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 4h6a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3"/><path d="M20 4v15h-7"/></svg></div><div class="empty-state-title">Sin registros en este rango de fechas</div></div>`
     return
   }
   cont.innerHTML = `
@@ -169,7 +169,7 @@ function _renderHistorial() {
             <td>${escapeHTML(h.curso?.nombre_completo)}</td>
             <td>${escapeHTML(h.materia?.nombre)}</td>
             <td>${escapeHTML(h.tema)}</td>
-            <td>${h.estado === 'culminado' ? '✅ Terminado' : '⏳ Pendiente'}</td>
+            <td>${h.estado === 'culminado' ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg> Terminado' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Pendiente'}</td>
             <td>
               <div style="display:flex;gap:6px;">
                 <input type="text" value="${escapeHTML(h.observacion_director)}" data-obs="${escapeHTML(h.id)}" placeholder="Agregar comentario..." autocomplete="off" name="bitacora-obs-${escapeHTML(h.id)}" style="min-width:160px;">

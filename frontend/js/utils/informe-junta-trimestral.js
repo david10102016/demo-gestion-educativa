@@ -88,7 +88,7 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
         <div style="background:linear-gradient(135deg,#1e3a8a 0%,#4c1d95 60%,#7c3aed 100%);border-radius:16px 16px 0 0;padding:20px 28px;display:flex;justify-content:space-between;align-items:flex-start;">
           <div>
             <div style="color:#a5b4fc;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:2px;">INFORME EJECUTIVO</div>
-            <h2 style="color:#fff;font-size:18px;font-weight:800;margin:0;">🎯 Junta Trimestral</h2>
+            <h2 style="color:#fff;font-size:18px;font-weight:800;margin:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg> Junta Trimestral</h2>
             <p style="color:#c4b5fd;font-size:12px;margin:4px 0 0;" id="junta-subtitulo">Cargando...</p>
           </div>
           <div style="display:flex;gap:8px;align-items:center;">
@@ -98,16 +98,16 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
         </div>
 
         <div id="junta-nav" style="display:flex;gap:0;border-bottom:2px solid #e5e7eb;background:#f8fafc;padding:0 20px;">
-          <button class="junta-nav-btn active" data-sec="resumen"    style="${_navStyle(true)}">📊 Resumen</button>
-          <button class="junta-nav-btn"        data-sec="materias"   style="${_navStyle(false)}">📚 Por Materia</button>
-          <button class="junta-nav-btn"        data-sec="riesgo"     style="${_navStyle(false)}">⚠️ En Riesgo</button>
-          <button class="junta-nav-btn"        data-sec="excelencia" style="${_navStyle(false)}">🏆 Excelencia</button>
-          <button class="junta-nav-btn"        data-sec="evidencias" style="${_navStyle(false)}">📋 Evidencias</button>
+          <button class="junta-nav-btn active" data-sec="resumen"    style="${_navStyle(true)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Resumen</button>
+          <button class="junta-nav-btn"        data-sec="materias"   style="${_navStyle(false)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 4h6a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3"/><path d="M20 4v15h-7"/></svg> Por Materia</button>
+          <button class="junta-nav-btn"        data-sec="riesgo"     style="${_navStyle(false)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg> En Riesgo</button>
+          <button class="junta-nav-btn"        data-sec="excelencia" style="${_navStyle(false)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg> Excelencia</button>
+          <button class="junta-nav-btn"        data-sec="evidencias" style="${_navStyle(false)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg> Evidencias</button>
         </div>
 
         <div style="padding:24px 28px;">
           <div id="junta-loading" style="text-align:center;padding:60px 0;color:#6b7280;">
-            <div style="font-size:36px;margin-bottom:12px;">⏳</div>
+            <div style="font-size:36px;margin-bottom:12px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
             <div style="font-size:14px;font-weight:500;">Cargando datos...</div>
           </div>
           <div id="junta-offline-aviso"></div>
@@ -132,9 +132,9 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
         </div>
 
         <div style="border-top:1px solid #e5e7eb;padding:14px 28px;display:flex;justify-content:flex-end;gap:10px;background:#f8fafc;border-radius:0 0 16px 16px;">
-          <button onclick="window.print()" style="background:#e5e7eb;color:#374151;border:none;border-radius:8px;padding:9px 18px;font-weight:600;cursor:pointer;font-size:13px;">🖨️ Imprimir</button>
+          <button onclick="window.print()" style="background:#e5e7eb;color:#374151;border:none;border-radius:8px;padding:9px 18px;font-weight:600;cursor:pointer;font-size:13px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg> Imprimir</button>
           <button id="junta-cancelar" style="background:#e5e7eb;color:#374151;border:none;border-radius:8px;padding:9px 18px;font-weight:600;cursor:pointer;font-size:13px;">Cerrar</button>
-          <button id="junta-btn-pdf" style="background:linear-gradient(135deg,#1e40af,#7c3aed);color:#fff;border:none;border-radius:8px;padding:9px 22px;font-weight:700;cursor:pointer;font-size:13px;">📄 Exportar PDF</button>
+          <button id="junta-btn-pdf" style="background:linear-gradient(135deg,#1e40af,#7c3aed);color:#fff;border:none;border-radius:8px;padding:9px 22px;font-weight:700;cursor:pointer;font-size:13px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg> Exportar PDF</button>
         </div>
       </div>
       <style>
@@ -470,7 +470,7 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
       const bg  = cls==='verde'?'#d1fae5':cls==='amarillo'?'#fef9c3':'#fee2e2'
       const bc  = cls==='verde'?'#6ee7b7':cls==='amarillo'?'#fde047':'#fca5a5'
       const fc  = cls==='verde'?'#065f46':cls==='amarillo'?'#854d0e':'#991b1b'
-      const icn = cls==='verde'?'🟢':cls==='amarillo'?'🟡':'🔴'
+      const icn = cls==='verde'?'<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#16a34a;vertical-align:middle"></span>':cls==='amarillo'?'<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#eab308;vertical-align:middle"></span>':'<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#dc2626;vertical-align:middle"></span>'
       return `<div style="background:${bg};border:1px solid ${bc};border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;">
         <div><div style="font-size:12px;font-weight:700;color:${fc};">${escapeHtml(c.nombreMateria)}</div><div style="font-size:11px;color:#6b7280;">${escapeHtml(c.nombreCurso)}</div></div>
         <div style="text-align:right;"><div style="font-size:18px;font-weight:800;color:${fc};">${icn} ${c.pctAprobacion}%</div><div style="font-size:10px;color:#6b7280;">${c.aprobados}/${c.totalEstudiantes}</div></div>
@@ -479,17 +479,17 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
 
     document.getElementById('junta-sec-resumen').innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px;">
-        ${_card('Total Estudiantes',  totalEstudiantesUnicos,              '#1e3a8a', '👥')}
-        ${_card(_abierto ? 'Sobre la mínima' : 'Aprobados', totalEstudiantesUnicos-idsRep.size,  '#065f46', '✅')}
-        ${_card(_lblRep(),            idsRep.size,                         '#991b1b', '❌')}
-        ${_card('% Aprobación',       (totalEstudiantesUnicos>0?Math.round(((totalEstudiantesUnicos-idsRep.size)/totalEstudiantesUnicos)*100):0)+'%', idsRep.size===0?'#065f46':'#92400e', '📈')}
+        ${_card('Total Estudiantes',  totalEstudiantesUnicos,              '#1e3a8a', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.3 2.2 4 5"/></svg>')}
+        ${_card(_abierto ? 'Sobre la mínima' : 'Aprobados', totalEstudiantesUnicos-idsRep.size,  '#065f46', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>')}
+        ${_card(_lblRep(),            idsRep.size,                         '#991b1b', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M6 6l12 12M18 6L6 18"/></svg>')}
+        ${_card('% Aprobación',       (totalEstudiantesUnicos>0?Math.round(((totalEstudiantesUnicos-idsRep.size)/totalEstudiantesUnicos)*100):0)+'%', idsRep.size===0?'#065f46':'#92400e', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>')}
         <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;text-align:center;">
-          <div style="font-size:24px;margin-bottom:4px;">🏆</div>
+          <div style="font-size:24px;margin-bottom:4px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg></div>
           <div style="font-size:22px;font-weight:800;color:#92400e;">${honor+excBase}</div>
           <div style="font-size:11px;color:#6b7280;margin-top:4px;">Excelencia</div>
           <div style="font-size:10px;color:#92400e;margin-top:6px;padding-top:6px;border-top:1px solid #e5e7eb;">
-            <div>🏆 Honor: <strong>${honor}</strong></div>
-            <div>⭐ Base: <strong>${excBase}</strong></div>
+            <div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg> Honor: <strong>${honor}</strong></div>
+            <div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg> Base: <strong>${excBase}</strong></div>
           </div>
         </div>
       </div>
@@ -499,11 +499,11 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
         <div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;padding:12px 16px;">
-          <div style="font-weight:700;color:#991b1b;font-size:13px;">⚠️ Riesgo HACER+SABER</div>
+          <div style="font-weight:700;color:#991b1b;font-size:13px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg> Riesgo HACER+SABER</div>
           <div style="color:#b91c1c;font-size:12px;margin-top:4px;">${idsHS.size} estudiante${idsHS.size!==1?'s':''} bajo el umbral</div>
         </div>
         <div style="background:#fff7ed;border:1px solid #fdba74;border-radius:10px;padding:12px 16px;">
-          <div style="font-weight:700;color:#9a3412;font-size:13px;">📋 ${_abierto ? 'En riesgo (trimestre en curso)' : 'Reprobados reales'}</div>
+          <div style="font-weight:700;color:#9a3412;font-size:13px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg> ${_abierto ? 'En riesgo (trimestre en curso)' : 'Reprobados reales'}</div>
           <div style="color:#c2410c;font-size:12px;margin-top:4px;">${idsRep.size} estudiante${idsRep.size!==1?'s':''} con nota final &lt; ${cfg.notaMinima} pts</div>
         </div>
       </div>
@@ -550,7 +550,7 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
           <th style="padding:10px 14px;text-align:center;">SABER %</th>
           <th style="padding:10px 14px;text-align:center;">% Aprobación</th>
           <th style="padding:10px 14px;text-align:center;">${_lblRep()}</th>
-          <th style="padding:10px 14px;text-align:center;">🏆 Exc.</th>
+          <th style="padding:10px 14px;text-align:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg> Exc.</th>
         </tr></thead>
         <tbody>
           ${combos.map((c,i)=>`
@@ -585,7 +585,7 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
         <td style="${thS}text-align:center;color:${COL.hacer};font-weight:600;">${e.promH!==null?e.promH+'/'+cfg.HACER_MAX:'—'}</td>
         <td style="${thS}text-align:center;color:${COL.saber};font-weight:600;">${e.promS!==null?e.promS+'/'+cfg.SABER_MAX:'—'}</td>
         <td style="${thS}text-align:center;font-weight:800;color:${e.hs<cfg.UMBRAL_HS*0.6?'#991b1b':'#854d0e'};">${e.hs}</td>
-        <td style="${thS}text-align:center;font-size:11px;">${e.salvado?'<span style="color:#065f46;font-weight:700;">✅ Aprueba por SER/DEC</span>':'<span style="color:#991b1b;font-weight:700;">❌ Reprueba</span>'}</td>
+        <td style="${thS}text-align:center;font-size:11px;">${e.salvado?'<span style="color:#065f46;font-weight:700;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg> Aprueba por SER/DEC</span>':'<span style="color:#991b1b;font-weight:700;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M6 6l12 12M18 6L6 18"/></svg> Reprueba</span>'}</td>
       </tr>`).join('')
 
     const filasB = listB.map((e,i)=>`
@@ -602,25 +602,25 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
     document.getElementById('junta-riesgo-cont').innerHTML = `
       <div style="margin-bottom:20px;">
         <div style="background:#fef2f2;border-left:4px solid #ef4444;border-radius:0 10px 10px 0;padding:10px 16px;margin-bottom:10px;">
-          <div style="font-weight:700;color:#991b1b;font-size:13px;">⚠️ Riesgo HACER+SABER (${listA.length})</div>
+          <div style="font-weight:700;color:#991b1b;font-size:13px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg> Riesgo HACER+SABER (${listA.length})</div>
           <div style="font-size:11px;color:#b91c1c;margin-top:2px;">HACER+SABER &lt; ${cfg.UMBRAL_HS} pts</div>
         </div>
         ${listA.length?`<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;border:1px solid #fca5a5;border-radius:10px;overflow:hidden;">
           <thead><tr style="background:#991b1b;color:#fff;">
             <th style="${thS}">#</th><th style="${thS}text-align:left;">Estudiante</th><th style="${thS}text-align:left;">Materia</th><th style="${thS}text-align:left;">Curso</th>
             <th style="${thS}">HACER</th><th style="${thS}">SABER</th><th style="${thS}">H+S</th><th style="${thS}">Estado</th>
-          </tr></thead><tbody>${filasA}</tbody></table></div>`:'<div style="color:#065f46;font-weight:600;padding:12px;">✅ Ninguno</div>'}
+          </tr></thead><tbody>${filasA}</tbody></table></div>`:'<div style="color:#065f46;font-weight:600;padding:12px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg> Ninguno</div>'}
       </div>
       <div>
         <div style="background:#fff7ed;border-left:4px solid #f97316;border-radius:0 10px 10px 0;padding:10px 16px;margin-bottom:10px;">
-          <div style="font-weight:700;color:#9a3412;font-size:13px;">📋 ${_abierto ? 'En riesgo' : 'Reprobados reales'} (${listB.length})</div>
+          <div style="font-weight:700;color:#9a3412;font-size:13px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg> ${_abierto ? 'En riesgo' : 'Reprobados reales'} (${listB.length})</div>
           <div style="font-size:11px;color:#c2410c;margin-top:2px;">Nota final &lt; ${cfg.notaMinima} pts</div>
         </div>
         ${listB.length?`<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;border:1px solid #fdba74;border-radius:10px;overflow:hidden;">
           <thead><tr style="background:#9a3412;color:#fff;">
             <th style="${thS}">#</th><th style="${thS}text-align:left;">Estudiante</th><th style="${thS}text-align:left;">Materia</th><th style="${thS}text-align:left;">Curso</th>
             <th style="${thS}">HACER</th><th style="${thS}">SABER</th><th style="${thS}">TOTAL</th>
-          </tr></thead><tbody>${filasB}</tbody></table></div>`:'<div style="color:#065f46;font-weight:600;padding:12px;">✅ Ninguno</div>'}
+          </tr></thead><tbody>${filasB}</tbody></table></div>`:'<div style="color:#065f46;font-weight:600;padding:12px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg> Ninguno</div>'}
       </div>`
   }
 
@@ -641,7 +641,7 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
     const excBase = todos.filter(e=>e.nivel==='excelencia')
 
     if (!todos.length) {
-      el.innerHTML = '<div style="text-align:center;padding:50px;color:#6b7280;"><div style="font-size:40px;margin-bottom:12px;">🏫</div><div style="font-size:14px;font-weight:600;">Sin estudiantes de excelencia este período</div></div>'
+      el.innerHTML = '<div style="text-align:center;padding:50px;color:#6b7280;"><div style="font-size:40px;margin-bottom:12px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5M12 9h.01"/></svg></div><div style="font-size:14px;font-weight:600;">Sin estudiantes de excelencia este período</div></div>'
       return
     }
 
@@ -655,7 +655,7 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
         <td style="padding:10px 14px;text-align:center;"><span style="background:linear-gradient(135deg,#1a2a4a,#2d1b4e);color:#F0D080;border-radius:8px;padding:4px 12px;font-size:14px;font-weight:800;">${maxNota}</span></td>
         <td style="padding:10px 14px;text-align:center;">
           <button onclick="window._juntaVerCertificado(${JSON.stringify(est).replace(/"/g,'&quot;')}, '${(perfil?.nombre_completo??'').replace(/'/g,"\\'")}', ${periodo}, '${(colegio||NOMBRE_COLEGIO).replace(/'/g,"\\'")}', '${cfg.año}', '${ubicacion.replace(/'/g,"\\'")}')"
-            style="background:linear-gradient(135deg,#C9A84C,#F0D080);color:#1a2a4a;border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer;">📜 Certificado</button>
+            style="background:linear-gradient(135deg,#C9A84C,#F0D080);color:#1a2a4a;border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg> Certificado</button>
         </td>
       </tr>`
     }
@@ -682,22 +682,22 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
         <div>
-          <h3 style="font-size:16px;font-weight:800;color:#1a2a4a;margin:0 0 4px;">🏆 Estudiantes de Excelencia</h3>
+          <h3 style="font-size:16px;font-weight:800;color:#1a2a4a;margin:0 0 4px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg> Estudiantes de Excelencia</h3>
           <p style="font-size:12px;color:#6b7280;margin:0;">${cfg.nombrePeriodo} ${periodo} · ${todos.length} estudiante${todos.length!==1?'s':''} con nota ≥ ${EXCELENCIA_BASE}</p>
         </div>
         <div style="display:flex;gap:10px;">
           <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:10px;padding:10px 16px;text-align:center;">
             <div style="font-size:20px;font-weight:800;color:#92400e;">${honor.length}</div>
-            <div style="font-size:10px;color:#92400e;font-weight:600;">🏆 HONOR<br>97-100 pts</div>
+            <div style="font-size:10px;color:#92400e;font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg> HONOR<br>97-100 pts</div>
           </div>
           <div style="background:#f3f4f6;border:1px solid #d1d5db;border-radius:10px;padding:10px 16px;text-align:center;">
             <div style="font-size:20px;font-weight:800;color:#374151;">${excBase.length}</div>
-            <div style="font-size:10px;color:#374151;font-weight:600;">⭐ EXCELENCIA<br>95-96 pts</div>
+            <div style="font-size:10px;color:#374151;font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg> EXCELENCIA<br>95-96 pts</div>
           </div>
         </div>
       </div>
-      ${honor.length    ? _tabla(honor,   'EXCELENCIA DE HONOR — 97 a 100 pts', '🏆') : ''}
-      ${excBase.length  ? _tabla(excBase, 'EXCELENCIA — 95 a 96 pts',           '⭐') : ''}`
+      ${honor.length    ? _tabla(honor,   'EXCELENCIA DE HONOR — 97 a 100 pts', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>') : ''}
+      ${excBase.length  ? _tabla(excBase, 'EXCELENCIA — 95 a 96 pts',           '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>') : ''}`
   }
 
   // ─── CERTIFICADO ─────────────────────────────────────────
@@ -710,7 +710,7 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
     document.head.appendChild(pStyle)
 
     const esHonor    = est.nivel === 'honor'
-    const badgeLabel = esHonor ? '🏆 EXCELENCIA DE HONOR · 97 – 100 PTS' : '⭐ DISTINCIÓN ACADÉMICA · 95 – 96 PTS'
+    const badgeLabel = esHonor ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg> EXCELENCIA DE HONOR · 97 – 100 PTS' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg> DISTINCIÓN ACADÉMICA · 95 – 96 PTS'
     const medalText  = esHonor ? 'HONOR' : 'DIST.'
     const fechaHoy   = new Date().toLocaleDateString('es-BO',{day:'numeric',month:'long',year:'numeric'})
     const materias   = est.materias || []
@@ -814,7 +814,7 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
         <div class="cert-no-print-j" style="background:#f8fafc;padding:12px 20px;display:flex;justify-content:center;gap:10px;border-top:1px solid #e5e7eb;">
           <button onclick="window._juntaImprimirCert('${escapeHtml(est.nombre)}')"
             style="background:linear-gradient(135deg,#1a2a4a,#2d3f6e);color:#F0D080;border:none;border-radius:8px;padding:9px 26px;font-weight:700;font-size:12px;cursor:pointer;">
-            🖨️ Imprimir / Guardar PDF
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg> Imprimir / Guardar PDF
           </button>
           <button onclick="document.getElementById('modal-cert-junta').remove();document.getElementById('cert-junta-style').remove();"
             style="background:#e5e7eb;color:#374151;border:none;border-radius:8px;padding:9px 20px;font-weight:600;font-size:12px;cursor:pointer;">
@@ -890,11 +890,11 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
 
     const a = actaExistente || {}
     el.innerHTML = `
-      <h3 style="font-size:15px;font-weight:700;color:#1e3a8a;margin-bottom:6px;">📋 Evidencias y Comunicaciones</h3>
+      <h3 style="font-size:15px;font-weight:700;color:#1e3a8a;margin-bottom:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg> Evidencias y Comunicaciones</h3>
       <p style="font-size:12px;color:#6b7280;margin-bottom:16px;">Se guarda en la base de datos. Puedes editar en cualquier momento.</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;">
-          <div style="font-size:13px;font-weight:700;color:#1e3a8a;margin-bottom:12px;">📅 Fechas de Comunicación</div>
+          <div style="font-size:13px;font-weight:700;color:#1e3a8a;margin-bottom:12px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg> Fechas de Comunicación</div>
           ${[
             ['ev-fecha-director', 'Entrega al Director',    a.fecha_director||''],
             ['ev-fecha-tutor',    'Comunicación al Tutor',  a.fecha_tutor||''],
@@ -907,7 +907,7 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
             </div>`).join('')}
         </div>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;">
-          <div style="font-size:13px;font-weight:700;color:#1e3a8a;margin-bottom:12px;">📝 Observaciones</div>
+          <div style="font-size:13px;font-weight:700;color:#1e3a8a;margin-bottom:12px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 20h4L20 8l-4-4L4 16z"/></svg> Observaciones</div>
           ${[
             ['ev-acciones',    'Acciones de refuerzo',           a.acciones||''],
             ['ev-compromisos', 'Compromisos asumidos en junta',  a.compromisos||''],
@@ -922,8 +922,8 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
       <div style="display:flex;align-items:center;justify-content:space-between;">
         <div id="ev-estado" style="font-size:12px;color:#6b7280;">${actaExistente?'Última actualización: '+new Date(actaExistente.created_at||'').toLocaleString('es-BO'):'Sin registros previos.'}</div>
         <div style="display:flex;gap:8px;">
-          <button id="ev-exportar-pdf" style="background:#f0f9ff;color:#0369a1;border:1px solid #bae6fd;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer;font-size:13px;">📄 Exportar hoja</button>
-          <button id="ev-guardar" style="background:linear-gradient(135deg,#1e40af,#7c3aed);color:#fff;border:none;border-radius:8px;padding:9px 20px;font-weight:700;cursor:pointer;font-size:13px;">💾 Guardar</button>
+          <button id="ev-exportar-pdf" style="background:#f0f9ff;color:#0369a1;border:1px solid #bae6fd;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer;font-size:13px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg> Exportar hoja</button>
+          <button id="ev-guardar" style="background:linear-gradient(135deg,#1e40af,#7c3aed);color:#fff;border:none;border-radius:8px;padding:9px 20px;font-weight:700;cursor:pointer;font-size:13px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7M8 21v-7h8v7"/></svg> Guardar</button>
         </div>
       </div>
       <div id="ev-feedback" style="margin-top:6px;font-size:12px;"></div>`
@@ -931,7 +931,7 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
     document.getElementById('ev-exportar-pdf').onclick = () => _exportarEvidenciasPDF(perfil, periodo)
 
     document.getElementById('ev-guardar').onclick = async () => {
-      const btn = document.getElementById('ev-guardar'); btn.disabled=true; btn.textContent='⏳...'
+      const btn = document.getElementById('ev-guardar'); btn.disabled=true; btn.textContent='Guardando...'
       const v = id => document.getElementById(id)?.value || ''
       const payload = {
         profesor_id: perfil.id, trimestre: periodo, año: new Date().getFullYear(),
@@ -952,13 +952,13 @@ const _lblRep = () => _abierto ? 'En riesgo' : 'Reprobados'
           if (!error) actaExistente = { id: r.data?.id, ...payload }
         }
         if (error) throw error
-        document.getElementById('ev-feedback').innerHTML = `<span style="color:#065f46;font-weight:600;">✅ Guardado — ${new Date().toLocaleString('es-BO')}</span>`
+        document.getElementById('ev-feedback').innerHTML = `<span style="color:#065f46;font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg> Guardado — ${new Date().toLocaleString('es-BO')}</span>`
         const elEstado = document.getElementById('ev-estado')
         if (elEstado) elEstado.textContent = 'Última actualización: ' + new Date().toLocaleString('es-BO')
       } catch(err) {
-        document.getElementById('ev-feedback').innerHTML = `<span style="color:#991b1b;">❌ Error: ${err.message||err}</span>`
+        document.getElementById('ev-feedback').innerHTML = `<span style="color:#991b1b;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M6 6l12 12M18 6L6 18"/></svg> Error: ${err.message||err}</span>`
       }
-      btn.disabled=false; btn.textContent='💾 Guardar'
+      btn.disabled=false; btn.textContent='Guardar'
     }
   }
 

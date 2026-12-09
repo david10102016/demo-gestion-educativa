@@ -103,7 +103,7 @@ function _renderCriterioCardHTML(c, bloqueada) {
           style="width:56px;padding:6px 8px;border:1px solid var(--color-border);border-radius:6px;font-size:13px;text-align:center;${bloqueada ? 'background:var(--color-surface-2);' : ''}">
         <span style="font-size:11px;color:var(--color-text-3);">%</span>
         <span class="rc-pts" style="font-size:11px;color:var(--color-text-3);white-space:nowrap;">= ${c.puntos_max} pts</span>
-        ${!bloqueada ? `<button type="button" onclick="this.closest('.rubrica-criterio-card').remove();window._rcActualizarSuma()" style="background:none;border:none;cursor:pointer;font-size:14px;margin-left:auto;">🗑️</button>` : ''}
+        ${!bloqueada ? `<button type="button" onclick="this.closest('.rubrica-criterio-card').remove();window._rcActualizarSuma()" style="background:none;border:none;cursor:pointer;font-size:14px;margin-left:auto;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>` : ''}
       </div>
       <div style="display:grid;grid-template-columns:46px 1fr;gap:6px 10px;background:#ffffff;border-radius:8px;padding:10px;">
         ${c.niveles.map(n => `
@@ -136,21 +136,21 @@ function _renderModalRubrica(criterios) {
         </div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
           <button type="button" onclick="window._rcCopiarJSON()" title="Copiar los criterios actuales como JSON"
-            style="background:none;border:1px solid var(--color-border);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;color:var(--color-text-2);cursor:pointer;">📋 Copiar JSON</button>
+            style="background:none;border:1px solid var(--color-border);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;color:var(--color-text-2);cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg> Copiar JSON</button>
           ${!bloqueada ? `<button type="button" onclick="window._rcPegarJSON()" title="Pegar criterios adaptados (ej. por una IA externa)"
-            style="background:none;border:1px solid var(--color-border);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;color:var(--color-text-2);cursor:pointer;">📥 Pegar JSON</button>` : ''}
+            style="background:none;border:1px solid var(--color-border);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;color:var(--color-text-2);cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg> Pegar JSON</button>` : ''}
           <button class="btn-close-modal" onclick="document.getElementById('rubrica-overlay').remove()">×</button>
         </div>
       </div>
       <div class="modal-body" style="overflow-y:auto;flex:1;">
         ${bloqueada
-          ? `<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#991b1b;">🔒 Solo se puede editar el texto, no los puntajes.</div>`
+          ? `<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#991b1b;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Solo se puede editar el texto, no los puntajes.</div>`
           : ''
         }
         <div id="rc-lista-criterios">
           ${criterios.map(c => _renderCriterioCardHTML(c, bloqueada)).join('')}
         </div>
-        ${!bloqueada ? `<button type="button" onclick="window._rcAgregarCriterio()" style="width:100%;padding:8px;border:1px dashed var(--color-border);border-radius:8px;background:none;cursor:pointer;font-size:12px;color:var(--color-primary);font-weight:600;">➕ Agregar criterio</button>` : ''}
+        ${!bloqueada ? `<button type="button" onclick="window._rcAgregarCriterio()" style="width:100%;padding:8px;border:1px dashed var(--color-border);border-radius:8px;background:none;cursor:pointer;font-size:12px;color:var(--color-primary);font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 5v14M5 12h14"/></svg> Agregar criterio</button>` : ''}
       </div>
       <div class="modal-footer-gradient" style="padding:14px 24px;border-top:1px solid var(--color-border);">
         ${!bloqueada ? `<div id="rc-suma-bar" style="text-align:center;font-size:12px;font-weight:700;margin-bottom:10px;"></div>` : ''}
@@ -613,7 +613,7 @@ async function cargarActividades() {
   const tbody = document.getElementById('tabla-actividades')
 
   if (!data?.length) {
-    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-state-icon">📝</div><div class="empty-state-title">Sin actividades para este filtro</div></div></td></tr>`
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 20h4L20 8l-4-4L4 16z"/></svg></div><div class="empty-state-title">Sin actividades para este filtro</div></div></td></tr>`
     return
   }
 
@@ -633,7 +633,7 @@ async function cargarActividades() {
     <td class="text-sm text-muted">${a.fecha_limite ? new Date(a.fecha_limite).toLocaleDateString('es-BO') : '—'}</td>
     <td>
       <div style="display:flex;gap:6px;">
-        <button class="btn btn-primary btn-sm" onclick="abrirModalNotas('${a.id}')">✏️ Calificar</button>
+        <button class="btn btn-primary btn-sm" onclick="abrirModalNotas('${a.id}')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 20h4L20 8l-4-4L4 16z"/></svg> Calificar</button>
         <button class="btn btn-secondary btn-sm" onclick="editarActividad('${a.id}')">Editar</button>
         <button class="btn btn-danger btn-sm" onclick="eliminarActividad('${a.id}')">Eliminar</button>
       </div>
@@ -707,7 +707,7 @@ window.editarActividad = async function(id) {
   if (actArchivoActual) {
     if (a.archivo_consigna_url) {
       actArchivoActual.style.display = 'block'
-      actArchivoActual.innerHTML = `📎 <a href="${a.archivo_consigna_url}" target="_blank" rel="noopener" style="color:#15803d;font-weight:600;">Ver archivo adjunto</a> — selecciona uno nuevo para reemplazar`
+      actArchivoActual.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg> <a href="${a.archivo_consigna_url}" target="_blank" rel="noopener" style="color:#15803d;font-weight:600;">Ver archivo adjunto</a> — selecciona uno nuevo para reemplazar`
       _setQuitarArchivoVisible(true)
     } else {
       actArchivoActual.style.display = 'none'
@@ -772,7 +772,7 @@ document.getElementById('act-archivo')?.addEventListener('change', function () {
   }
     const url = URL.createObjectURL(f)
   out.style.display = 'block'
-  out.innerHTML = `📎 <a href="${url}" target="_blank" rel="noopener" style="color:#15803d;font-weight:600;">${f.name}</a> (${(f.size / 1024).toFixed(0)} KB)`
+  out.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg> <a href="${url}" target="_blank" rel="noopener" style="color:#15803d;font-weight:600;">${f.name}</a> (${(f.size / 1024).toFixed(0)} KB)`
   _setQuitarArchivoVisible(true)
 })
 
@@ -933,7 +933,7 @@ window.abrirModalNotas = async function(actividadId) {
       </td>
       <td style="padding:8px;">
         <div style="display:flex;gap:1mm;align-items:center;">
-          <button class="btn btn-success btn-sm" title="Guardar la nota de este estudiante" onclick="guardarNotaIndividual('${actividadId}', '${e.id}', ${act?.max_puntos})">💾</button>
+          <button class="btn btn-success btn-sm" title="Guardar la nota de este estudiante" onclick="guardarNotaIndividual('${actividadId}', '${e.id}', ${act?.max_puntos})"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7M8 21v-7h8v7"/></svg></button>
           ${tieneRubrica ? `<button class="btn btn-sm" title="Calificar con rúbrica" onclick="window._abrirCalifRubricaDesdeNotas('${actividadId}','${e.id}')" style="background:var(--color-primary);color:#fff;margin-left:4px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></button>` : ''}
         </div>
       </td>
@@ -954,7 +954,7 @@ window.abrirModalNotas = async function(actividadId) {
 }
 
 // Leyenda corta (siempre visible) + "¿Cómo calificar?" plegable (recuerda si se dejó abierto)
-const _IC_GUARDAR = '<span style="display:inline-flex;align-items:center;justify-content:center;background:var(--color-success,#10b981);border-radius:5px;padding:1px 5px;font-size:11px;">💾</span>'
+const _IC_GUARDAR = '<span style="display:inline-flex;align-items:center;justify-content:center;background:var(--color-success,#10b981);border-radius:5px;padding:1px 5px;font-size:11px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7M8 21v-7h8v7"/></svg></span>'
 const _IC_RUBRICA = '<span style="display:inline-flex;align-items:center;justify-content:center;background:var(--color-primary);color:#fff;border-radius:5px;padding:2px 4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span>'
 const _IC_OBS = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" style="vertical-align:-2px;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>'
 function _ayudaModalNotas(tieneRubrica) {
@@ -1000,7 +1000,7 @@ window._abrirComentarioNota = function(estudianteId) {
   overlay.innerHTML = `
     <div style="background:#fff;border-radius:12px;max-width:400px;width:100%;padding:18px;">
       <h4 style="margin:0 0 4px;font-size:14px;font-weight:700;">Comentario para el estudiante y su familia</h4>
-      <p style="margin:0 0 10px;font-size:12px;color:#64748b;">Opcional. Se muestra junto a la nota y a esta actividad en el panel del estudiante: escribe qué se evaluó o qué debe mejorar. Recuerda presionar 💾 (o «Guardar todos») para guardarlo.</p>
+      <p style="margin:0 0 10px;font-size:12px;color:#64748b;">Opcional. Se muestra junto a la nota y a esta actividad en el panel del estudiante: escribe qué se evaluó o qué debe mejorar. Recuerda presionar <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7M8 21v-7h8v7"/></svg> (o «Guardar todos») para guardarlo.</p>
       <textarea id="obs-nota-textarea" rows="4" placeholder="Escribe un comentario..."
         style="width:100%;padding:8px 10px;border:1px solid var(--color-border);border-radius:8px;font-size:13px;resize:vertical;">${escapeHTML(actual)}</textarea>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
@@ -1221,7 +1221,7 @@ window.cargarHistorialFicha = async function() {
 
   const panel = document.getElementById('panel-ser')
   if (!fichas?.length) {
-    panel.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📋</div>
+    panel.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg></div>
       <div class="empty-state-title">Sin fichas SER para este estudiante</div>
       <div class="empty-state-desc">Crea la primera ficha con el botón "+ Nueva ficha"</div></div>`
     return
@@ -1493,8 +1493,8 @@ window.cargarListaAsistencia = async function() {
     if (reg.metodo === 'qr' && reg.hora_llegada) {
       const h = horaBoliviaCorta(reg.hora_llegada)
       return reg.estado === 'retraso' && reg.minutos_retraso != null
-        ? `<span style="font-weight:700;color:#c2410c;" title="Entró al aula a las ${h}, ${reg.minutos_retraso} min tarde (QR)">📷 ${aula}${h} · ${reg.minutos_retraso} min tarde</span>`
-        : `<span style="font-weight:600;color:#0369a1;" title="Entró al aula a las ${h} (QR)">📷 ${aula}${h}</span>`
+        ? `<span style="font-weight:700;color:#c2410c;" title="Entró al aula a las ${h}, ${reg.minutos_retraso} min tarde (QR)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg> ${aula}${h} · ${reg.minutos_retraso} min tarde</span>`
+        : `<span style="font-weight:600;color:#0369a1;" title="Entró al aula a las ${h} (QR)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg> ${aula}${h}</span>`
     }
     if (filasQr.length) return reg.metodo === 'qr'
       ? `<span class="text-muted" title="No escaneó en la llamada QR">— <span class="asis-solo-movil">Aula: no escaneó</span></span>`
@@ -1546,7 +1546,7 @@ window.cargarListaAsistencia = async function() {
         <div class="card-title">
           Asistencia — ${new Date(fecha + 'T12:00:00').toLocaleDateString('es-BO', {weekday:'long', day:'numeric', month:'long'})}
           ${esFechaHoy ? '<span style="margin-left:8px;font-size:11px;background:var(--color-success);color:white;padding:2px 8px;border-radius:20px;font-weight:600;">HOY</span>' : ''}
-          ${inicioQr ? `<span class="asis-badge-qr" style="margin-left:8px;font-size:11px;background:#e0f2fe;color:#0369a1;padding:2px 10px;border-radius:20px;font-weight:600;display:inline-block;letter-spacing:0;text-transform:none;" title="Hora de inicio de la llamada por QR (entrada al aula)">📷 Lista por QR · inicio ${horaBoliviaCorta(inicioQr)} · ${qrEscaneados} escaneado${qrEscaneados === 1 ? '' : 's'} · ${qrAMano} a mano</span>` : ''}
+          ${inicioQr ? `<span class="asis-badge-qr" style="margin-left:8px;font-size:11px;background:#e0f2fe;color:#0369a1;padding:2px 10px;border-radius:20px;font-weight:600;display:inline-block;letter-spacing:0;text-transform:none;" title="Hora de inicio de la llamada por QR (entrada al aula)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg> Lista por QR · inicio ${horaBoliviaCorta(inicioQr)} · ${qrEscaneados} escaneado${qrEscaneados === 1 ? '' : 's'} · ${qrAMano} a mano</span>` : ''}
         </div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
           ${mostrarToggle ? `
@@ -1561,9 +1561,9 @@ window.cargarListaAsistencia = async function() {
           </label>` : ''}
           <div class="asis-acciones">
           <span class="asis-resumen" id="asis-resumen"></span>
-          ${esFechaHoy ? `<button class="btn" style="background:#0f766e;color:#fff;" onclick="llamarListaQr()" title="Escanear las credenciales QR en el aula">📷 <span class="asis-solo-pc">Llamar por </span>QR</button>` : ''}
-          <button class="btn btn-primary" onclick="guardarAsistencia('${cursoId}','${fecha}', ${esTecnica})">💾 Guardar asistencia</button>
-          <button class="btn btn-amarillo" onclick="abrirExportarAsistencia('${cursoId}')">📊 <span class="asis-solo-pc">Exportar </span>Excel</button>
+          ${esFechaHoy ? `<button class="btn" style="background:#0f766e;color:#fff;" onclick="llamarListaQr()" title="Escanear las credenciales QR en el aula"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg> <span class="asis-solo-pc">Llamar por </span>QR</button>` : ''}
+          <button class="btn btn-primary" onclick="guardarAsistencia('${cursoId}','${fecha}', ${esTecnica})"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7M8 21v-7h8v7"/></svg> Guardar asistencia</button>
+          <button class="btn btn-amarillo" onclick="abrirExportarAsistencia('${cursoId}')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> <span class="asis-solo-pc">Exportar </span>Excel</button>
           </div>
         </div>
       </div>
@@ -1572,11 +1572,11 @@ window.cargarListaAsistencia = async function() {
         <thead>
           <tr>
             <th style="min-width:200px;">N° &nbsp;Estudiante</th>
-            <th style="text-align:center;">✅ Presente</th>
-            <th style="text-align:center;">❌ Falta</th>
-            <th style="text-align:center;">🕐 Retraso</th>
-            <th style="text-align:center;">📋 Licencia</th>
-            <th style="text-align:center;white-space:nowrap;" title="Hora de llegada al aula (solo si se llamó lista por QR)">⏱ Hora (aula)</th>
+            <th style="text-align:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg> Presente</th>
+            <th style="text-align:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M6 6l12 12M18 6L6 18"/></svg> Falta</th>
+            <th style="text-align:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Retraso</th>
+            <th style="text-align:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg> Licencia</th>
+            <th style="text-align:center;white-space:nowrap;" title="Hora de llegada al aula (solo si se llamó lista por QR)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Hora (aula)</th>
             <th>Observación</th>
             <th style="text-align:center;">Faltas/Mes</th>
           </tr>
@@ -1636,7 +1636,7 @@ window.cargarListaAsistencia = async function() {
         </div>
         <div class="modal-footer">
           <button class="btn btn-ghost" onclick="cerrarModal('modal-exportar-asistencia')">Cancelar</button>
-          <button class="btn btn-primary" onclick="ejecutarExportarAsistencia('${cursoId}')">📥 Descargar Excel</button>
+          <button class="btn btn-primary" onclick="ejecutarExportarAsistencia('${cursoId}')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg> Descargar Excel</button>
         </div>
       </div>
     </div>`
@@ -1927,7 +1927,7 @@ window.cargarHistorialAsistencia = async function() {
     }
 
     if (!filas.length) {
-      cont.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-title">Sin registros de asistencia en ese rango</div></div>`
+      cont.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></div><div class="empty-state-title">Sin registros de asistencia en ese rango</div></div>`
       return
     }
 
@@ -2044,7 +2044,7 @@ async function cargarMisCursos() {
   const cursos = [...new Map(asignaciones.map(a=>[a.curso_id,a])).values()]
   const panel  = document.getElementById('panel-mis-cursos')
   if (!cursos.length) {
-    panel.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📚</div><div class="empty-state-title">Sin cursos asignados</div><div class="empty-state-desc">El director debe asignarte cursos y materias</div></div>`
+    panel.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 4h6a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3"/><path d="M20 4v15h-7"/></svg></div><div class="empty-state-title">Sin cursos asignados</div><div class="empty-state-desc">El director debe asignarte cursos y materias</div></div>`
     return
   }
   const cards = await Promise.all(cursos.map(async a => {
@@ -2175,7 +2175,7 @@ window.abrirModalSerAuto = async function() {
       </td>
       <td style="text-align:center;">
         <button class="btn btn-success btn-sm"
-          onclick="guardarSerAutoIndividual('${e.id}','${materiaId}',${periodo},${dimSer?.peso_maximo ?? 10},${dimAuto?.peso_maximo ?? 5})">💾</button>
+          onclick="guardarSerAutoIndividual('${e.id}','${materiaId}',${periodo},${dimSer?.peso_maximo ?? 10},${dimAuto?.peso_maximo ?? 5})"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7M8 21v-7h8v7"/></svg></button>
       </td>
     </tr>`
   }).join('')

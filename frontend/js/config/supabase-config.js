@@ -12,11 +12,11 @@ if (!SUPABASE_URL || !SUPABASE_ANON) {
 
 // ─── Peticiones con límite de tiempo y aviso de señal débil ──────────────────
 // Sin internet: la petición falla de inmediato (antes esperaba hasta ~1 minuto).
-// Señal débil: a los 5 s aparece "Conexión lenta"; a los 15 s se corta y la pantalla
+// Señal débil: a los 10 s aparece "Conexión lenta"; a los 15 s se corta y la pantalla
 // muestra su error o los datos guardados. Funciones (Edge Functions) y archivos
 // (Storage) no tienen límite, porque las cargas masivas y los archivos pueden tardar.
 const LIMITE_MS = 15000
-const AVISO_LENTO_MS = 5000
+const AVISO_LENTO_MS = 10000
 const _lentas = new Set()
 // Peticiones en curso: si el equipo pierde la red mientras esperan,
 // se cortan en ese momento en vez de esperar los 15 s.

@@ -271,8 +271,8 @@ function _render() {
       <div style="display:flex;gap:10px;margin:16px 0;flex-wrap:wrap;">
         <div style="background:#d1fae5;color:#065f46;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;">✓ ${totalAprobados} pasan de curso</div>
         <div style="background:#fee2e2;color:#991b1b;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;">↻ ${totalReprobados} repiten</div>
-        <div style="background:#dbeafe;color:#1e40af;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;">🎓 ${totalEgresa} egresan</div>
-        ${totalPendientes ? `<div style="background:#fef3c7;color:#92400e;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;">⚠ ${totalPendientes} pendientes</div>` : ''}
+        <div style="background:#dbeafe;color:#1e40af;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5M22 9v6"/></svg> ${totalEgresa} egresan</div>
+        ${totalPendientes ? `<div style="background:#fef3c7;color:#92400e;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg> ${totalPendientes} pendientes</div>` : ''}
       </div>
 
       <div id="promocion-grupos"></div>

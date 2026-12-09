@@ -72,16 +72,16 @@ import { cursosDelGrado } from './tecnica-grado.js'
         <div style="background:linear-gradient(135deg,#1e3a8a,#4f46e5);border-radius:16px 16px 0 0;padding:20px 28px;display:flex;justify-content:space-between;align-items:center;">
           <div>
             <div style="color:#a5b4fc;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:2px;">INFORME</div>
-            <h2 style="color:#fff;font-size:18px;font-weight:800;margin:0;">📋 Bajo Rendimiento</h2>
+            <h2 style="color:#fff;font-size:18px;font-weight:800;margin:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg> Bajo Rendimiento</h2>
             <p style="color:#c4b5fd;font-size:12px;margin:4px 0 0;" id="ibr-subtitulo">—</p>
           </div>
           <button id="ibr-cerrar" style="background:rgba(255,255,255,0.15);color:#fff;border:none;border-radius:8px;width:36px;height:36px;font-size:20px;cursor:pointer;">×</button>
         </div>
 
         <div style="display:flex;border-bottom:2px solid #e5e7eb;background:#f8fafc;padding:0 24px;">
-          <button class="ibr-tab" data-tab="informe"  style="border:none;background:none;padding:12px 18px;font-size:13px;font-weight:600;cursor:pointer;border-bottom:3px solid #4f46e5;color:#4f46e5;">📋 Informe</button>
-          <button class="ibr-tab" data-tab="graficas" style="border:none;background:none;padding:12px 18px;font-size:13px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;color:#6b7280;">📊 Gráficas</button>
-          <button class="ibr-tab" data-tab="detalle"  style="border:none;background:none;padding:12px 18px;font-size:13px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;color:#6b7280;">👤 Por estudiante</button>
+          <button class="ibr-tab" data-tab="informe"  style="border:none;background:none;padding:12px 18px;font-size:13px;font-weight:600;cursor:pointer;border-bottom:3px solid #4f46e5;color:#4f46e5;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg> Informe</button>
+          <button class="ibr-tab" data-tab="graficas" style="border:none;background:none;padding:12px 18px;font-size:13px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;color:#6b7280;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Gráficas</button>
+          <button class="ibr-tab" data-tab="detalle"  style="border:none;background:none;padding:12px 18px;font-size:13px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;color:#6b7280;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg> Por estudiante</button>
           <div style="margin-left:auto;display:flex;align-items:center;gap:8px;padding:8px 0;">
             <span style="font-size:12px;color:#6b7280;" title="Encendido: también muestra a quienes no entregaron más del 30% de sus actividades (nota 0). Apagado: solo a quienes tienen HACER+SABER menor a 51.">Incluir actividades no entregadas</span>
             <label style="position:relative;display:inline-flex;align-items:center;cursor:pointer;">
@@ -123,9 +123,9 @@ import { cursosDelGrado } from './tecnica-grado.js'
         </div>
 
         <div style="border-top:1px solid #e5e7eb;padding:14px 28px;display:flex;justify-content:flex-end;gap:10px;background:#f8fafc;border-radius:0 0 16px 16px;">
-          <button onclick="window.print()" style="background:#e5e7eb;color:#374151;border:none;border-radius:8px;padding:9px 18px;font-weight:600;cursor:pointer;font-size:13px;">🖨️ Imprimir</button>
+          <button onclick="window.print()" style="background:#e5e7eb;color:#374151;border:none;border-radius:8px;padding:9px 18px;font-weight:600;cursor:pointer;font-size:13px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg> Imprimir</button>
           <button id="ibr-cancelar" style="background:#e5e7eb;color:#374151;border:none;border-radius:8px;padding:9px 18px;font-weight:600;cursor:pointer;font-size:13px;">Cerrar</button>
-          <button id="ibr-pdf" style="background:linear-gradient(135deg,#1e40af,#4f46e5);color:#fff;border:none;border-radius:8px;padding:9px 22px;font-weight:700;cursor:pointer;font-size:13px;">📄 Exportar PDF</button>
+          <button id="ibr-pdf" style="background:linear-gradient(135deg,#1e40af,#4f46e5);color:#fff;border:none;border-radius:8px;padding:9px 22px;font-weight:700;cursor:pointer;font-size:13px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg> Exportar PDF</button>
         </div>
       </div>
       <style>
@@ -366,7 +366,7 @@ import { cursosDelGrado } from './tecnica-grado.js'
     document.getElementById('ibr-offline-aviso').innerHTML = ''
     document.getElementById('ibr-encabezado').innerHTML = ''
     document.getElementById('ibr-resumen').innerHTML =
-      '<div style="text-align:center;padding:40px;color:#6b7280;">⏳ Cargando datos...</div>'
+      '<div style="text-align:center;padding:40px;color:#6b7280;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Cargando datos...</div>'
     document.getElementById('ibr-tabla').innerHTML   = ''
     document.getElementById('ibr-obs').innerHTML     = ''
 
@@ -490,7 +490,7 @@ import { cursosDelGrado } from './tecnica-grado.js'
     const { enRiesgo, umbral, hacerMax, saberMax, modoEstricto } = datos
     if (!enRiesgo.length) {
       document.getElementById('ibr-tabla').innerHTML =
-        '<div style="color:#065f46;font-weight:600;padding:16px;text-align:center;background:#f0fdf4;border-radius:10px;">✅ Sin estudiantes en riesgo para este filtro.</div>'
+        '<div style="color:#065f46;font-weight:600;padding:16px;text-align:center;background:#f0fdf4;border-radius:10px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg> Sin estudiantes en riesgo para este filtro.</div>'
       return
     }
     let html = `
@@ -645,7 +645,7 @@ import { cursosDelGrado } from './tecnica-grado.js'
 
     el.innerHTML = `
       <div style="background:#eff6ff;border-left:4px solid #3b82f6;border-radius:0 10px 10px 0;padding:14px 18px;margin-top:12px;">
-        <div style="font-weight:700;color:#1e40af;font-size:13px;margin-bottom:8px;">📊 Interpretación automática</div>
+        <div style="font-weight:700;color:#1e40af;font-size:13px;margin-bottom:8px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Interpretación automática</div>
         <p style="font-size:12px;color:#1e3a8a;line-height:1.7;margin:0 0 6px;">
           El grupo en riesgo promedia <strong>${rH.toFixed(1)}/${hacerMax}</strong> en HACER
           (<strong>${pctH.toFixed(0)}%</strong>) vs <strong>${gH.toFixed(1)}/${hacerMax}</strong> del curso completo.
@@ -663,7 +663,7 @@ import { cursosDelGrado } from './tecnica-grado.js'
     const el = document.getElementById('ibr-tab-detalle')
     if (!el) return
     const { enRiesgo, hacerMax, saberMax, umbral } = datos
-    if (!enRiesgo.length) { el.innerHTML = '<div style="color:#065f46;text-align:center;padding:40px;font-weight:600;">✅ Sin estudiantes en riesgo</div>'; return }
+    if (!enRiesgo.length) { el.innerHTML = '<div style="color:#065f46;text-align:center;padding:40px;font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg> Sin estudiantes en riesgo</div>'; return }
     el.innerHTML = enRiesgo.map(e => {
       const pH = e.promH !== null ? Math.min((e.promH/hacerMax)*100, 100) : 0
       const pS = e.promS !== null ? Math.min((e.promS/saberMax)*100, 100) : 0

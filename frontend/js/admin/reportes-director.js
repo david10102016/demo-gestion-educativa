@@ -244,7 +244,7 @@ async function renderExcelencia(periodo, nivel) {
     cont.innerHTML = _avisoAbierto(periodo) + `
       <div class="card" style="padding:0;">
         <div style="padding:16px 20px;border-bottom:1px solid var(--color-border);display:flex;justify-content:space-between;align-items:center;">
-          <span class="card-title" style="margin:0;">🏆 Excelencia Académica</span>
+          <span class="card-title" style="margin:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg> Excelencia Académica</span>
           <span class="badge badge-success">${lista.length} estudiantes</span>
         </div>
         <div class="table-wrapper">
@@ -273,8 +273,8 @@ async function renderExcelencia(periodo, nivel) {
                   </td>
                   <td style="text-align:center;">
                     ${e.promedio >= EXCELENCIA_HONOR
-                      ? '<span style="background:#fef3c7;color:#92400e;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;">🥇 HONOR</span>'
-                      : '<span style="background:#dbeafe;color:#1e40af;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;">⭐ EXCELENCIA</span>'
+                      ? '<span style="background:#fef3c7;color:#92400e;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="15" r="6"/><path d="M8.5 10L6 3h4l2 4 2-4h4l-2.5 7"/></svg> HONOR</span>'
+                      : '<span style="background:#dbeafe;color:#1e40af;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg> EXCELENCIA</span>'
                     }
                   </td>
                 </tr>`).join('')}
@@ -362,13 +362,13 @@ async function renderSemaforo(periodo, nivel) {
 
     const cajaCriterio = `<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 14px;font-size:12px;color:#1e40af;line-height:1.6;margin-bottom:14px;">
         <strong>¿Quién aparece?</strong> ${criterio}
-        <br>🔴 3 o más materias · 🟡 1 a 2 materias. El número junto a cada materia es ${anual ? 'el promedio anual' : abierto ? 'HACER+SABER' : 'la nota final'}.
+        <br><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#dc2626;vertical-align:middle"></span> 3 o más materias · <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#eab308;vertical-align:middle"></span> 1 a 2 materias. El número junto a cada materia es ${anual ? 'el promedio anual' : abierto ? 'HACER+SABER' : 'la nota final'}.
       </div>`
 
     if (!lista.length) {
       cont.innerHTML = cajaCriterio + `
         <div class="card" style="text-align:center;padding:48px;">
-          <div style="font-size:48px;margin-bottom:12px;">🟢</div>
+          <div style="font-size:48px;margin-bottom:12px;"><span style="display:inline-block;width:40px;height:40px;border-radius:50%;background:#16a34a"></span></div>
           <div style="font-size:18px;font-weight:700;color:#16a34a;">Sin estudiantes ${titulo}</div>
           <div style="color:#6b7280;margin-top:8px;">${total} estudiantes con notas en este período</div>
         </div>`
@@ -381,11 +381,11 @@ async function renderSemaforo(periodo, nivel) {
     cont.innerHTML = cajaCriterio + `
       <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
         <div class="stat-card" style="border-left:4px solid #ef4444;min-width:140px;">
-          <div class="stat-card-label">🔴 3 o más materias</div>
+          <div class="stat-card-label"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#dc2626;vertical-align:middle"></span> 3 o más materias</div>
           <div class="stat-card-value" style="color:#ef4444;">${rojos.length}</div>
         </div>
         <div class="stat-card" style="border-left:4px solid #f59e0b;min-width:140px;">
-          <div class="stat-card-label">🟡 1 a 2 materias</div>
+          <div class="stat-card-label"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#eab308;vertical-align:middle"></span> 1 a 2 materias</div>
           <div class="stat-card-value" style="color:#f59e0b;">${amarillos.length}</div>
         </div>
         <div class="stat-card" style="min-width:140px;">
@@ -396,7 +396,7 @@ async function renderSemaforo(periodo, nivel) {
 
       <div class="card" style="padding:0;">
         <div style="padding:16px 20px;border-bottom:1px solid var(--color-border);">
-          <span class="card-title" style="margin:0;">🚦 Estudiantes ${titulo} — ${escapeHtml(_nombrePeriodo(periodo))}</span>
+          <span class="card-title" style="margin:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="8" y="2" width="8" height="20" rx="3"/><circle cx="12" cy="7" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="17" r="1.5"/></svg> Estudiantes ${titulo} — ${escapeHtml(_nombrePeriodo(periodo))}</span>
         </div>
         <div class="table-wrapper">
           <table>
@@ -412,7 +412,7 @@ async function renderSemaforo(periodo, nivel) {
             <tbody>
               ${lista.map(e => {
                 const esRojo = e.alertas.length >= 3
-                const semaforo = esRojo ? '🔴' : '🟡'
+                const semaforo = esRojo ? '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#dc2626;vertical-align:middle"></span>' : '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#eab308;vertical-align:middle"></span>'
                 const bg = esRojo ? 'background:#fff5f5;' : 'background:#fffbeb;'
                 return `
                   <tr style="${bg}">
@@ -491,7 +491,7 @@ async function renderRendimiento(periodo, nivel) {
     cont.innerHTML = _avisoAbierto(periodo) + `
       <div class="card" style="padding:0;">
         <div style="padding:16px 20px;border-bottom:1px solid var(--color-border);">
-          <span class="card-title" style="margin:0;">📚 Rendimiento por Materia</span>
+          <span class="card-title" style="margin:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 4h6a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3"/><path d="M20 4v15h-7"/></svg> Rendimiento por Materia</span>
           <span style="font-size:12px;color:#6b7280;margin-left:12px;">${abierto ? 'Trimestre abierto: promedio y riesgo según HACER+SABER' : 'Ordenado de menor a mayor aprobación'}</span>
         </div>
         <div class="table-wrapper">
@@ -671,13 +671,13 @@ function _avisoAbierto(periodo) {
   </div>`
 }
 function _loading() {
-  return `<div class="empty-state"><div class="empty-state-icon">⏳</div><div class="empty-state-title">Cargando...</div></div>`
+  return `<div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="empty-state-title">Cargando...</div></div>`
 }
 function _empty(msg) {
-  return `<div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-title">${msg}</div></div>`
+  return `<div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6z"/></svg></div><div class="empty-state-title">${msg}</div></div>`
 }
 function _error() {
-  return `<div class="empty-state"><div class="empty-state-icon">⚠️</div><div class="empty-state-title">Error al cargar datos</div></div>`
+  return `<div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg></div><div class="empty-state-title">Error al cargar datos</div></div>`
 }
 function _pct(n, total) {
   return total > 0 ? parseFloat(((n/total)*100).toFixed(1)) : 0

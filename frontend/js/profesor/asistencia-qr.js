@@ -78,7 +78,7 @@ export async function abrirLlamadaQr({ cursoId, materiaId, sesion, fecha, profes
         <div><div style="font-size:12px;opacity:.8;">Inicio (hora Bolivia)</div><b id="qr-inicio" style="font-size:18px;">— : —</b></div>
         <div style="text-align:right;"><div style="font-size:12px;opacity:.8;">Ahora</div><b id="qr-ahora" style="font-size:22px;">--:--:--</b></div>
       </div>
-      <div id="qr-estado" style="font-size:13px;margin-top:6px;color:#cbd5e1;">⏳ Esperando el primer escaneo. El tiempo empieza a contar con el primer QR.</div>
+      <div id="qr-estado" style="font-size:13px;margin-top:6px;color:#cbd5e1;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Esperando el primer escaneo. El tiempo empieza a contar con el primer QR.</div>
       <div id="qr-lector" style="margin:12px auto;width:min(100%,42vh);border-radius:12px;overflow:hidden;background:#1e293b;"></div>
       <div id="qr-ultimos"></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;">
@@ -98,8 +98,8 @@ export async function abrirLlamadaQr({ cursoId, materiaId, sesion, fecha, profes
     $('qr-reloj').style.background = dentro ? '#065f46' : '#9a3412'
     $('qr-estado').style.color = dentro ? '#86efac' : '#fdba74'
     $('qr-estado').textContent = dentro
-      ? `✅ Dentro de la tolerancia · Presente hasta las ${hora(finTolerancia)}`
-      : `🕒 Desde las ${hora(finTolerancia)} se marca Retraso`
+      ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg> Dentro de la tolerancia · Presente hasta las ${hora(finTolerancia)}`
+      : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Desde las ${hora(finTolerancia)} se marca Retraso`
   }
   reloj = setInterval(pintarReloj, 1000)
   pintarReloj()
@@ -124,7 +124,7 @@ export async function abrirLlamadaQr({ cursoId, materiaId, sesion, fecha, profes
       const { data: r, error } = await supabase.rpc('registrar_asistencia_qr', { p_llamada_id: llamada.llamada_id, p_codigo: codigo })
       if (error) throw error
       if (!r.ok) {
-        pintarUltimo(`⛔ <b>${escapeHtml(r.nombre ?? '')}</b> ${escapeHtml(MOTIVOS[r.motivo] ?? 'no pertenece a esta lista')}${r.curso ? ` <span style="opacity:.7">(${escapeHtml(r.curso)})</span>` : ''}`, '#ef4444')
+        pintarUltimo(`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg> <b>${escapeHtml(r.nombre ?? '')}</b> ${escapeHtml(MOTIVOS[r.motivo] ?? 'no pertenece a esta lista')}${r.curso ? ` <span style="opacity:.7">(${escapeHtml(r.curso)})</span>` : ''}`, '#ef4444')
         navigator.vibrate?.([80, 60, 80])
         return
       }
@@ -135,20 +135,20 @@ export async function abrirLlamadaQr({ cursoId, materiaId, sesion, fecha, profes
         pintarReloj()
       }
       if (r.repetido) {
-        pintarUltimo(`🔁 <b>${escapeHtml(r.nombre)}</b> ya estaba registrado · ${r.estado === 'retraso' ? 'Retraso' : 'Presente'} ${escapeHtml(r.hora)}`, '#64748b')
+        pintarUltimo(`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg> <b>${escapeHtml(r.nombre)}</b> ya estaba registrado · ${r.estado === 'retraso' ? 'Retraso' : 'Presente'} ${escapeHtml(r.hora)}`, '#64748b')
         return
       }
       escaneados.set(r.estudiante_id, { estado: r.estado, hora: r.hora, minutos: r.minutos })
       $('qr-cuenta').textContent = String(escaneados.size)
       if (r.estado === 'retraso') {
-        pintarUltimo(`🕒 <b>${escapeHtml(r.nombre)}</b> · Retraso ${escapeHtml(r.hora)} <span style="color:#fdba74">(${r.minutos} min tarde)</span>`, '#f97316')
+        pintarUltimo(`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> <b>${escapeHtml(r.nombre)}</b> · Retraso ${escapeHtml(r.hora)} <span style="color:#fdba74">(${r.minutos} min tarde)</span>`, '#f97316')
       } else {
-        pintarUltimo(`✅ <b>${escapeHtml(r.nombre)}</b> · Presente ${escapeHtml(r.hora)}`, '#22c55e')
+        pintarUltimo(`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg> <b>${escapeHtml(r.nombre)}</b> · Presente ${escapeHtml(r.hora)}`, '#22c55e')
       }
       if (!porId.has(r.estudiante_id)) porId.set(r.estudiante_id, { id: r.estudiante_id, nombre: r.nombre })
       navigator.vibrate?.(60)
     } catch (e) {
-      pintarUltimo(`⚠️ ${escapeHtml(e.message ?? 'No se pudo registrar')}`, '#eab308')
+      pintarUltimo(`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg> ${escapeHtml(e.message ?? 'No se pudo registrar')}`, '#eab308')
     } finally {
       ocupado = false
     }
@@ -203,7 +203,7 @@ export async function abrirLlamadaQr({ cursoId, materiaId, sesion, fecha, profes
             <span style="display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;">
               <input type="checkbox" data-id="${escapeHtml(e.id)}" style="width:auto;"> Está en el aula
             </span>
-          </label>`).join('') : '<div style="padding:10px 0;color:#166534;">✅ Todos escanearon.</div>'}
+          </label>`).join('') : '<div style="padding:10px 0;color:#166534;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg> Todos escanearon.</div>'}
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap;">
         <button type="button" id="qr-volver" class="btn btn-secondary">Volver a escanear</button>

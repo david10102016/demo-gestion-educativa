@@ -116,7 +116,7 @@ function _pintar() {
     <div class="text-sm text-muted">${escapeHtml(cursoNombre)} · ${escapeHtml(materiaNombre)} · ${estudiantes.length} estudiantes · ${fechas.length} fechas registradas</div>`
 
   if (!fechas.length) {
-    out.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-title">Sin registros de asistencia en ${MESES[_mes]} ${_anio}</div></div>`
+    out.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></div><div class="empty-state-title">Sin registros de asistencia en ${MESES[_mes]} ${_anio}</div></div>`
     return
   }
   out.innerHTML = htmlGrilla(_datos, { filtro: _filtro, onClick: 'window.detalleHistorialMensual' })

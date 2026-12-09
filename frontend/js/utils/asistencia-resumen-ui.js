@@ -117,7 +117,7 @@ export function htmlSeparadorDia(fecha, r = {}, { continuacion = false, colspan 
     <tr>
       <td colspan="${colspan}" style="background:color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));border-top:2px solid var(--color-primary);padding:10px 16px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <strong style="font-size:14px;">📅 ${escapeHtml(_nombreDiaLargo(fecha))}${continuacion ? ' <span style="font-weight:400;color:var(--color-text-3);">(continuación)</span>' : ''}</strong>
+          <strong style="font-size:14px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg> ${escapeHtml(_nombreDiaLargo(fecha))}${continuacion ? ' <span style="font-weight:400;color:var(--color-text-3);">(continuación)</span>' : ''}</strong>
           <span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;">
             <span class="text-muted">${n} estudiante${n !== 1 ? 's' : ''}</span>
             <span class="badge badge-success">P: ${r.presente ?? 0}</span>

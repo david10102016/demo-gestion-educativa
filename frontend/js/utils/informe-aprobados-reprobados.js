@@ -193,7 +193,7 @@ import { cursosDelGrado } from './tecnica-grado.js'
         <div style="background:linear-gradient(135deg,#065f46,#059669);border-radius:16px 16px 0 0;padding:20px 28px;display:flex;justify-content:space-between;align-items:center;">
           <div>
             <div style="color:#a7f3d0;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:2px;">INFORME</div>
-            <h2 style="color:#fff;font-size:18px;font-weight:800;margin:0;">📊 Aprobados y Reprobados</h2>
+            <h2 style="color:#fff;font-size:18px;font-weight:800;margin:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Aprobados y Reprobados</h2>
             <p style="color:#d1fae5;font-size:12px;margin:4px 0 0;" id="apr-subtitulo">—</p>
           </div>
           <button id="apr-cerrar" style="background:rgba(255,255,255,0.15);color:#fff;border:none;border-radius:8px;width:36px;height:36px;font-size:20px;cursor:pointer;">×</button>
@@ -202,8 +202,8 @@ import { cursosDelGrado } from './tecnica-grado.js'
         <div style="display:flex;align-items:center;gap:8px;padding:10px 24px;border-bottom:2px solid #e5e7eb;background:#f8fafc;flex-wrap:wrap;">
           <span style="font-size:12px;font-weight:600;color:#374151;">Mostrar:</span>
           <button id="apr-btn-todos"      style="padding:6px 14px;border-radius:99px;border:none;font-size:12px;font-weight:600;cursor:pointer;background:#374151;color:#fff;">Todos</button>
-          <button id="apr-btn-aprobados"  style="padding:6px 14px;border-radius:99px;border:none;font-size:12px;font-weight:600;cursor:pointer;background:#f0fdf4;color:#065f46;">✅ Solo aprobados</button>
-          <button id="apr-btn-reprobados" style="padding:6px 14px;border-radius:99px;border:none;font-size:12px;font-weight:600;cursor:pointer;background:#fff1f2;color:#991b1b;">❌ Solo reprobados</button>
+          <button id="apr-btn-aprobados"  style="padding:6px 14px;border-radius:99px;border:none;font-size:12px;font-weight:600;cursor:pointer;background:#f0fdf4;color:#065f46;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg> Solo aprobados</button>
+          <button id="apr-btn-reprobados" style="padding:6px 14px;border-radius:99px;border:none;font-size:12px;font-weight:600;cursor:pointer;background:#fff1f2;color:#991b1b;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M6 6l12 12M18 6L6 18"/></svg> Solo reprobados</button>
           <span id="apr-badge" style="margin-left:auto;font-size:11px;font-weight:700;padding:4px 12px;border-radius:99px;background:#f3f4f6;color:#374151;">—</span>
         </div>
 
@@ -215,9 +215,9 @@ import { cursosDelGrado } from './tecnica-grado.js'
         </div>
 
         <div style="border-top:1px solid #e5e7eb;padding:14px 28px;display:flex;justify-content:flex-end;gap:10px;background:#f8fafc;border-radius:0 0 16px 16px;">
-          <button onclick="window.print()" style="background:#e5e7eb;color:#374151;border:none;border-radius:8px;padding:9px 18px;font-weight:600;cursor:pointer;font-size:13px;">🖨️ Imprimir</button>
+          <button onclick="window.print()" style="background:#e5e7eb;color:#374151;border:none;border-radius:8px;padding:9px 18px;font-weight:600;cursor:pointer;font-size:13px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg> Imprimir</button>
           <button id="apr-cancelar" style="background:#e5e7eb;color:#374151;border:none;border-radius:8px;padding:9px 18px;font-weight:600;cursor:pointer;font-size:13px;">Cerrar</button>
-          <button id="apr-pdf" style="background:linear-gradient(135deg,#065f46,#059669);color:#fff;border:none;border-radius:8px;padding:9px 22px;font-weight:700;cursor:pointer;font-size:13px;">📄 Exportar PDF</button>
+          <button id="apr-pdf" style="background:linear-gradient(135deg,#065f46,#059669);color:#fff;border:none;border-radius:8px;padding:9px 22px;font-weight:700;cursor:pointer;font-size:13px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg> Exportar PDF</button>
         </div>
       </div>
       <style>
@@ -253,7 +253,7 @@ import { cursosDelGrado } from './tecnica-grado.js'
     document.getElementById('apr-cancelar').onclick = () => { modal.style.display = 'none' }
 
     document.getElementById('apr-resumen').innerHTML =
-      '<div style="text-align:center;padding:40px;color:#6b7280;">⏳ Cargando datos...</div>'
+      '<div style="text-align:center;padding:40px;color:#6b7280;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Cargando datos...</div>'
     document.getElementById('apr-tabla').innerHTML   = ''
     document.getElementById('apr-obs').innerHTML     = ''
     document.getElementById('apr-encabezado').innerHTML = ''

@@ -255,7 +255,7 @@ async function abrirModalCredenciales() {
       box-shadow:0 25px 50px rgba(0,0,0,0.25);max-height:90vh;overflow-y:auto;">
 
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-        <h3 style="margin:0;font-size:1.1rem;font-weight:700;color:#0f172a;">🖨️ Exportar Credenciales PDF</h3>
+        <h3 style="margin:0;font-size:1.1rem;font-weight:700;color:#0f172a;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg> Exportar Credenciales PDF</h3>
         <button id="cred-modal-cerrar" style="background:none;border:none;font-size:22px;cursor:pointer;color:#94a3b8;">×</button>
       </div>
 
@@ -267,7 +267,7 @@ async function abrirModalCredenciales() {
         id="lbl-opcion-todo">
         <input type="radio" name="cred-opcion" value="todo" style="margin-top:3px;width:16px;height:16px;cursor:pointer;">
         <div>
-          <div style="font-weight:600;font-size:14px;color:#0f172a;">📦 Todo el colegio</div>
+          <div style="font-weight:600;font-size:14px;color:#0f172a;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg> Todo el colegio</div>
           <div style="font-size:12px;color:#64748b;margin-top:2px;">Descarga un ZIP con Primaria.pdf y Secundaria.pdf</div>
         </div>
       </label>
@@ -278,7 +278,7 @@ async function abrirModalCredenciales() {
         id="lbl-opcion-nivel">
         <input type="radio" name="cred-opcion" value="nivel" style="margin-top:3px;width:16px;height:16px;cursor:pointer;">
         <div style="width:100%;">
-          <div style="font-weight:600;font-size:14px;color:#0f172a;">🏫 Por nivel</div>
+          <div style="font-weight:600;font-size:14px;color:#0f172a;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5M12 9h.01"/></svg> Por nivel</div>
           <div style="font-size:12px;color:#64748b;margin-top:2px;">Descarga un PDF con todos los cursos del nivel</div>
           <div id="cred-nivel-opciones" style="display:none;margin-top:10px;display:none;">
             <label style="display:inline-flex;align-items:center;gap:6px;margin-right:16px;font-size:13px;cursor:pointer;">
@@ -297,7 +297,7 @@ async function abrirModalCredenciales() {
         id="lbl-opcion-curso">
         <input type="radio" name="cred-opcion" value="curso" style="margin-top:3px;width:16px;height:16px;cursor:pointer;">
         <div style="width:100%;">
-          <div style="font-weight:600;font-size:14px;color:#0f172a;">📋 Por curso específico</div>
+          <div style="font-weight:600;font-size:14px;color:#0f172a;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg> Por curso específico</div>
           <div style="font-size:12px;color:#64748b;margin-top:2px;">Descarga un PDF solo con ese curso</div>
           <div id="cred-curso-opciones" style="display:none;margin-top:10px;">
             ${primaria.length ? `

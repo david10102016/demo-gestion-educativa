@@ -24,7 +24,7 @@ export async function mostrarIngresoPorteria(estudianteIds) {
     span.className = 'ing-porteria'
     span.title = f?.hora_ingreso ? `Ingresó al colegio a las ${horaBolivia(f.hora_ingreso)}` : 'Aún no pasó por portería'
     span.style.cssText = `margin-left:6px;font-size:11px;font-weight:600;color:${e.color};white-space:nowrap;display:inline-block;`
-    span.textContent = f?.hora_ingreso ? `🚪 Colegio ${horaBolivia(f.hora_ingreso)}` : '🚪 Colegio: aún no'
+    span.textContent = f?.hora_ingreso ? `Colegio ${horaBolivia(f.hora_ingreso)}` : 'Colegio: aún no'
     nom.appendChild(span)
   })
 }
