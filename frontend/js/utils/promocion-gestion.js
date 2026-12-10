@@ -109,11 +109,20 @@ export async function calcularResultadosPromocion(colegioId) {
   //    quién tiene una carrera técnica real y cuál (bug 1: sin esto, una
   //    materia técnica sin ninguna nota queda totalmente invisible).
   const estudianteIds = estudiantes.map(e => e.id)
-  const { data: inscripciones } = await supabase
+  // Por grupos de 150: con cientos de ids la dirección del pedido es demasiado
+  // larga y el servidor responde 400 (sin técnicas, faltaba esa materia).
+  const grupos = []
+  for (let i = 0; i < estudianteIds.length; i += 150) grupos.push(estudianteIds.slice(i, i + 150))
+  const respIns = await Promise.all(grupos.map(g => supabase
     .from('inscripciones_tecnicas')
     .select('estudiante_id, materia_id')
-    .in('estudiante_id', estudianteIds)
-    .eq('activo', true)
+    .in('estudiante_id', g)
+    .eq('activo', true)))
+  const inscripciones = []
+  for (const { data, error } of respIns) {
+    if (error) console.error('inscripciones_tecnicas:', error)
+    for (const r of (data ?? [])) inscripciones.push(r)
+  }
 
   const tecnicaPorEstudiante = {}
   ;(inscripciones ?? []).forEach(i => { tecnicaPorEstudiante[i.estudiante_id] = i.materia_id })

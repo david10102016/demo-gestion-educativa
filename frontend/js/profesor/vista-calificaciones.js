@@ -48,6 +48,28 @@ let _rubricaMaxPuntosActual = 0
 let _notasMap = {}
 let _obsMap   = {}
 let _trasladoMap = {}   // { estudianteId: [{ tipo, max_puntos, valor, curso }] } notas de otro paralelo
+let _trasladoFallo = false  // true si no se pudieron traer las notas de traslado tras 3 intentos
+
+// Notas de traslado (migración 143): función de la base, rápida. Si falla se reintenta sola
+// 2 veces; si aun así falla, devuelve { fallo: true } y la planilla muestra un aviso con Reintentar.
+// Importante: una lista vacía (no hay traslados) NO es un fallo y no muestra nada.
+async function _cargarTraslado(cursoId, materiaId, periodo) {
+  for (let intento = 1; intento <= 3; intento++) {
+    try {
+      const { data, error } = await conTimeout(supabase.rpc('profesor_notas_traslado', {
+        p_curso_id: cursoId, p_materia_id: materiaId, p_trimestre: periodo,
+      }))
+      if (!error && Array.isArray(data)) return { fallo: false, data }
+      console.warn(`[traslado] intento ${intento} sin éxito`, error)
+    } catch (err) {
+      console.warn(`[traslado] intento ${intento} sin éxito`, err)
+    }
+    if (intento < 3) await new Promise(res => setTimeout(res, 1000))
+  }
+  return { fallo: true, data: [] }
+}
+
+window._vcReintentarTraslado = () => _renderVista()
 let _resumen  = {}
 let _modoResumen = 'resumen'   // 'resumen' | 'detalle'
 
@@ -157,15 +179,8 @@ async function _renderVista() {
     // Notas de traslado: actividades de esta materia y periodo en OTRO paralelo,
     // de los estudiantes que hoy están en este curso. Solo materias regulares. Solo lectura.
     (!esTecnica && estIds.length)
-      ? conTimeout(supabase.from('notas')
-          .select('estudiante_id, valor, act:actividades!inner(tipo, max_puntos, materia_id, trimestre, curso_id, curso:cursos(nombre_completo))')
-          .in('estudiante_id', estIds)
-          .eq('act.materia_id', materiaId)
-          .eq('act.trimestre', periodo)
-          .neq('act.curso_id', cursoId))
-          .then(({ data }) => data ?? [])
-          .catch(err => { console.warn('[traslado] no se pudieron cargar notas de traslado', err); return [] })
-      : Promise.resolve([]),
+      ? _cargarTraslado(cursoId, materiaId, periodo)
+      : Promise.resolve({ fallo: false, data: [] }),
 
     estIds.length
       ? fetchConCache({
@@ -189,7 +204,9 @@ async function _renderVista() {
     if (n.observaciones) obsMap[`${n.actividad_id}_${n.estudiante_id}`] = n.observaciones
   })
 
-  trasladoData.forEach(n => {
+  // Sin conexión el aviso general de "sin conexión" ya cubre esto: no se suma otro
+  _trasladoFallo = trasladoData.fallo && navigator.onLine !== false
+  ;(trasladoData.data ?? []).forEach(n => {
     if (n.valor == null || !n.act) return
     ;(_trasladoMap[n.estudiante_id] ??= []).push({
       tipo: n.act.tipo, max_puntos: n.act.max_puntos, valor: n.valor,
@@ -212,6 +229,11 @@ async function _renderVista() {
   panel.innerHTML = `
     ${huboOffline ? avisoOfflineInline() : ''}
     ${_renderAccesos(cursoId, materiaId)}
+    ${_trasladoFallo ? `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:#92400e;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>
+      <span style="flex:1;min-width:200px;"><strong>La planilla está incompleta: faltan las notas de estudiantes que cambiaron de paralelo.</strong> Pulsa Reintentar. Si sigue igual, vuelve a abrir Calificaciones en unos minutos.</span>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="window._vcReintentarTraslado()">Reintentar</button>
+    </div>` : ''}
     ${_renderAccionesBar()}
     ${_renderTarjetas(_actividades, notasMap)}
     ${_renderTablaResumen(_estudiantes, resumen)}

@@ -232,13 +232,19 @@ async function _fetchAllPaginado(queryBuilder, ordenCol) {
 export async function calcularPromedioAnualLote(estudianteIds, materiaIds = null) {
   if (!estudianteIds?.length) return {}
 
-  // Una sola llamada a la base (migración 141). Si falla (función no aplicada,
-  // error de red), se usa la forma anterior: dos consultas paginadas.
+  // Director/superadmin: función sin RLS anidada (migración demo-007, ~0,5 s con todo el
+  // colegio). Para otros roles devuelve null y se usa notas_anuales_lote (141).
+  // Si ambas fallan, la forma anterior: dos consultas paginadas.
   let data = null, notasReales = null, rpcOk = false
-  const { data: lote, error: errLote } = await supabase.rpc('notas_anuales_lote', {
+  const params = {
     p_estudiantes: estudianteIds,
     p_materias: materiaIds?.length ? materiaIds : null,
-  })
+  }
+  let { data: lote, error: errLote } = await supabase.rpc('director_notas_anuales', params)
+  if (errLote || !Array.isArray(lote)) {
+    if (errLote) console.warn('director_notas_anuales no disponible:', errLote.message)
+    ;({ data: lote, error: errLote } = await supabase.rpc('notas_anuales_lote', params))
+  }
   if (!errLote && Array.isArray(lote)) {
     data = lote
     rpcOk = true
